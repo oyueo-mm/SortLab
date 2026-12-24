@@ -14,7 +14,7 @@ import { prefs, save } from './store.js';
 import { Timeline } from './timeline.js';
 import { BarView } from './visual.js';
 
-const SIZE_PRESETS = [20, 100, 500, 1000, 5000, 10000];
+const SIZE_PRESETS = [24, 100, 500, 1000, 5000, 10000];
 
 export const sound = new SortAudio();
 sound.enabled = prefs.soundOn;
@@ -24,35 +24,48 @@ sound.style = prefs.soundStyle;
 const button = (action, glyph, label, extra = '') =>
   `<button type="button" class="tool" data-action="${action}" aria-label="${label}" title="${label}" ${extra}>${icon(glyph, 20)}</button>`;
 
+const named = (action, glyph, label, name = label) =>
+  `<button type="button" class="named" data-action="${action}" ${name === label ? '' : `aria-label="${name}"`} title="${name}">${icon(glyph, 20)}<span>${label}</span></button>`;
+
 export function toolsMarkup() {
   return `${button('sound', 'volume', '소리', 'id="sound-button"')}${button('settings', 'settings', '배열과 화면 설정', 'id="settings-button"')}`;
 }
 
 export function transportMarkup() {
   return `<div class="transport"><div class="transport-main">
-    ${button('shuffle', 'shuffle', '새 배열')}${button('reset', 'reset', '처음으로')}${button('step-back', 'step-back', '한 단계 뒤로')}
-    <button type="button" class="play" data-action="play" id="play-button" aria-label="재생">${icon('play', 22)}</button>
-    ${button('step-forward', 'step-forward', '한 단계 앞으로')}</div>
-    <p class="step-count"><b id="step-now">0</b> / <span id="step-total">0</span></p>
-    <label class="speed"><span>속도</span><input data-setting="speed" type="range" min="1" max="200" value="${prefs.speed}" /><output id="speed-label"></output></label></div>`;
+    ${named('shuffle', 'shuffle', '섞기', '새 배열로 섞기')}${named('reset', 'reset', '처음', '처음으로')}${named('step-back', 'step-back', '이전', '한 단계 뒤로')}
+    <button type="button" class="play" data-action="play" id="play-button" aria-label="재생">${icon('play', 26)}</button>
+    ${named('step-forward', 'step-forward', '다음', '한 단계 앞으로')}</div>
+    <p class="step-count"><b id="step-now">0</b> / <span id="step-total">0</span> 단계</p>
+    <div class="dials"><label class="dial" id="count-dial"><span>막대 <output id="dial-count"></output></span><input data-setting="dial" id="dial-range" type="range" min="5" max="120" value="24" aria-label="막대 수" /></label>
+    <label class="dial"><span>속도 <output id="speed-label"></output></span><input data-setting="speed" type="range" min="1" max="200" aria-label="속도" /></label></div></div>`;
 }
 
 /** Names the kind of work an event is, honestly for sorts that read keys instead of comparing. */
 export const readsKeys = (algorithm) =>
   algorithm.category === '분포·기수' || algorithm.id === 'bead';
 
-export function describeEvent(op, algorithm) {
+/** Final consonants of the Sino-Korean digits, which decide the particle after a number. */
+const CLOSED = { 0: true, 1: true, 3: true, 6: true, 7: true, 8: true };
+export const particle = (value, closed, open) =>
+  `${number(value)}${CLOSED[String(Math.round(value)).at(-1)] ? closed : open}`;
+
+/** Says what just happened, by value: "12가 7보다 크다". `values` is the array after the event. */
+export function describeEvent(op, algorithm, values) {
   if (!op) return '';
-  const place = (index) => `${number(index + 1)}번째`;
-  if (op.t === 'c')
-    return readsKeys(algorithm)
-      ? `${place(op.i)} 값을 읽음`
-      : `${place(op.i)}와 ${place(op.j)}를 비교`;
-  if (op.t === 's') return `${place(op.i)}와 ${place(op.j)}를 교환`;
-  if (op.t === 'w') return `${place(op.i)} 자리에 ${number(op.v)} 쓰기`;
-  if (op.t === 'd') return `${place(op.i)} 값 ${number(op.v)} 삭제`;
-  if (op.t === 'p') return `${place(op.i)} 값이 기준`;
-  return `${place(op.i)}부터 ${place(op.j)}까지 한 구간`;
+  const a = Math.abs(values[op.i]);
+  const b = Math.abs(values[op.j]);
+  if (op.t === 'c') {
+    if (readsKeys(algorithm) || !Number.isFinite(b)) return `${particle(a, '을', '를')} 읽습니다`;
+    if (a === b) return `${particle(a, '과', '와')} ${particle(b, '이', '가')} 같습니다`;
+    return `${particle(a, '이', '가')} ${number(b)}보다 ${a > b ? '큽니다' : '작습니다'}`;
+  }
+  if (op.t === 's') return `${particle(a, '과', '와')} ${number(b)}의 자리를 바꿉니다`;
+  if (op.t === 'w')
+    return `${particle(Math.abs(op.v), '을', '를')} ${number(op.i + 1)}번째 자리에 놓습니다`;
+  if (op.t === 'd') return `${particle(Math.abs(op.v), '을', '를')} 지웁니다`;
+  if (op.t === 'p') return `${particle(a, '을', '를')} 기준으로 삼습니다`;
+  return `${number(op.i + 1)}번째부터 ${number(op.j + 1)}번째까지 다룹니다`;
 }
 
 /**
@@ -95,6 +108,24 @@ export class Simulator {
     this.root.removeEventListener('submit', this.onSubmit);
   }
 
+  /** The race keeps its own size and speed; a lone sort is watched slowly, a race is not. */
+  get count() {
+    return prefs[this.compact ? 'compareCount' : 'count'];
+  }
+  set count(value) {
+    prefs[this.compact ? 'compareCount' : 'count'] = value;
+  }
+  get speedKey() {
+    if (this.showsPicture) return 'pictureSpeed';
+    return this.compact ? 'compareSpeed' : 'speed';
+  }
+  get speed() {
+    return prefs[this.speedKey];
+  }
+  set speed(value) {
+    prefs[this.speedKey] = value;
+  }
+
   get algorithms() {
     return this.ids.map((id) => algorithmById[id]);
   }
@@ -115,7 +146,7 @@ export class Simulator {
     this.shrink = 1;
     if (this.showsPicture)
       return imageInputFor(null, prefs.imageMode, this.imageCount, prefs.pattern);
-    return this.custom ? [...this.custom] : generateData(prefs.count, prefs.pattern);
+    return this.custom ? [...this.custom] : generateData(this.count, prefs.pattern);
   }
 
   /** All engines get the same array, cut to the strictest limit among them. */
@@ -131,7 +162,10 @@ export class Simulator {
   load(input) {
     const data = this.fit(input);
     this.input = data;
-    this.player = new Player(this.ids.map((id) => new SortEngine(id, data)));
+    this.player = new Player(
+      this.ids.map((id) => new SortEngine(id, data)),
+      () => this.speed,
+    );
     this.makeViews();
     this.player.record(24);
     this.afterRecording();
@@ -141,9 +175,10 @@ export class Simulator {
         ? this.custom.length
         : this.showsPicture
           ? prefs.imageCount
-          : prefs.count);
+          : this.count);
     this.onLoad?.(this);
     this.refreshPlay();
+    this.showDials();
   }
 
   afterRecording() {
@@ -172,6 +207,8 @@ export class Simulator {
   }
 
   makeViews() {
+    const former = this.views || [];
+    this.root.classList.toggle('shows-picture', Boolean(this.showsPicture));
     this.views = this.canvases.map((canvas, index) => {
       delete canvas.dataset.viewType;
       const options = { compact: this.compact, palette: prefs.palette, style: prefs.style };
@@ -183,7 +220,15 @@ export class Simulator {
         });
       if (algorithmById[this.ids[index]].grid && prefs.style !== 'circle' && prefs.style !== 'dots')
         return new GridSortView(canvas, options);
-      return new BarView(canvas, prefs.style === 'image' ? { ...options, style: 'bars' } : options);
+      const view = new BarView(
+        canvas,
+        prefs.style === 'image' ? { ...options, style: 'bars' } : options,
+      );
+      // The same bars rearrange themselves when only the array changed.
+      const { cast, engine, at } = former[index] || {};
+      if (this.compact) view.headroom = 42;
+      if (cast?.slots.length === this.input.length) Object.assign(view, { cast, engine, at });
+      return view;
     });
   }
 
@@ -219,6 +264,7 @@ export class Simulator {
     host.innerHTML = `<div class="settings-head"><h2>설정</h2>${button('settings', 'close', '설정 닫기')}</div>${settingsMarkup(
       {
         ...prefs,
+        count: this.count,
         custom: this.custom,
         hideCustom: this.compact,
         imageEffectiveCount: this.imageCount,
@@ -238,7 +284,15 @@ export class Simulator {
 
   showSpeed() {
     const label = $('#speed-label', this.root);
-    if (label) label.textContent = `초당 ${number(stepsPerSecond(this.input.length))}단계`;
+    if (label)
+      label.textContent = `초당 ${number(stepsPerSecond(this.input.length, this.speed))}단계`;
+    $('[data-setting="speed"]', this.root).value = this.speed;
+  }
+  showDials() {
+    $('#count-dial', this.root).hidden = this.showsPicture;
+    $('#dial-count', this.root).textContent = `${number(this.input.length)}개`;
+    $('#dial-range', this.root).value = this.input.length;
+    this.showSpeed();
   }
   showSound() {
     const toggle = $('#sound-button', this.root);
@@ -353,12 +407,12 @@ export class Simulator {
   }
 
   setCount(raw) {
-    prefs.count = Math.max(5, Math.min(10000, Math.round(Number(raw) || 100)));
+    this.count = Math.max(5, Math.min(10000, Math.round(Number(raw) || 24)));
     this.custom = null;
     save();
     this.load(this.newInput());
     this.renderSettings();
-    this.showSpeed();
+    this.onInput?.();
   }
 
   handleInput({ target, type }) {
@@ -366,7 +420,7 @@ export class Simulator {
     if (target.id === 'image-upload' && type === 'change' && target.files?.[0])
       return this.upload(target.files[0]);
     if (setting === 'speed') {
-      prefs.speed = Number(target.value);
+      this.speed = Number(target.value);
       this.showSpeed();
       save();
     } else if (setting === 'volume') {
@@ -374,6 +428,8 @@ export class Simulator {
       sound.volume = prefs.volume / 100;
       $('#volume-label', this.root).textContent = `${prefs.volume}%`;
       save();
+    } else if (setting === 'dial') {
+      if (Number(target.value) !== this.input.length || this.custom) this.setCount(target.value);
     } else if (setting === 'count' && type === 'input')
       $('#count-number', this.root).value = target.value;
     else if ((setting === 'count' || setting === 'count-number') && type === 'change')
@@ -435,6 +491,8 @@ export class Simulator {
         finishedAt: prefersStill() ? 0 : engine.finishedAt,
         now,
         sequence: engine.position,
+        engine,
+        rate: player.playing ? player.rate : 5,
         signed: engine.id === 'burntPancake',
       }),
     );

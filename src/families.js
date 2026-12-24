@@ -10,7 +10,7 @@ export const FAMILIES = [
     slug: 'exchange',
     category: '기초·교환',
     name: '교환',
-    note: '가까운 둘을 비교하고 자리를 바꿉니다. 결이 촘촘하고 느립니다.',
+    note: '두 막대를 비교하고 자리를 바꿉니다. 단순하지만 느립니다.',
     faces: ['bubble', 'exchange', 'cocktail', 'oddEven'],
   },
   {
@@ -31,7 +31,7 @@ export const FAMILIES = [
     slug: 'merge',
     category: '병합',
     name: '병합',
-    note: '정렬된 조각을 합칩니다. 조각의 경계가 비스듬한 선으로 남습니다.',
+    note: '작게 나눠 정렬한 조각을 둘씩 합쳐 나갑니다.',
     faces: ['merge', 'naturalMerge', 'bottomUpMerge', 'dropMerge'],
   },
   {

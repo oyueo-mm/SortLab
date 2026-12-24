@@ -9,7 +9,9 @@ import {
 } from '../src/library.js';
 import { CATEGORY_TITLES, groupCatalogAlgorithms, getGuideEntry } from '../src/catalog.js';
 import { guideNotes, complexityCases } from '../src/guide-notes.js';
-import { entryFor, entryMarkup } from '../src/entry-ui.js';
+import { entryFor, entryMarkup, guideMarkup } from '../src/entry-ui.js';
+/** A sort's page: the guide beside the stage, then the entry below it. */
+const page = (id) => guideMarkup(entryFor(id)) + entryMarkup(entryFor(id));
 const standard = algorithmsInCollection(algorithms);
 test('all 93 standard algorithms have individual explanations with three steps and strengths/limitations', () => {
   assert.equal(standard.length, 93);
@@ -66,21 +68,21 @@ test('name, complexity, category filtering and search remain grouped without rea
 });
 test('every entry, parodies included, renders its facts, steps and source without holes', () => {
   for (const { id, name } of algorithms) {
-    const html = entryMarkup(entryFor(id));
+    const html = page(id);
     assert.ok(!/undefined|null|NaN/.test(html.replace(/<pre[\s\S]*?<\/pre>/g, '')), id);
     assert.ok(html.includes('<dt>추가 메모리</dt>'), id);
     assert.ok(html.includes('<pre tabindex="0">'), id);
-    assert.equal(html.includes('어떻게 움직이나'), standard.includes(algorithmById[id]), name);
+    assert.equal(html.includes('class="steps"'), standard.includes(algorithmById[id]), name);
   }
-  const insertion = entryMarkup(entryFor('insertion'));
+  const insertion = page('insertion');
   for (const marker of ['O(n²)', '유지됨 (안정 정렬)', '2,000개까지', '잘하는 것', '못하는 것'])
     assert.ok(insertion.includes(marker), marker);
   assert.equal((insertion.match(/<li>/g) || []).length, 3);
-  assert.equal(entryMarkup(entryFor('no-such-sort')), '');
+  assert.equal(page('no-such-sort'), '');
 });
 test('sorts that cheat or may never finish say so', () => {
-  assert.ok(entryMarkup(entryFor('stalin')).includes('정렬이 아닙니다'));
-  assert.ok(!entryMarkup(entryFor('merge')).includes('class="notice"'));
+  assert.ok(page('stalin').includes('정렬이 아닙니다'));
+  assert.ok(!page('merge').includes('class="notice"'));
 });
 test('unverified best/worst complexities are not invented', () => {
   const bubble = getGuideEntry('bubble', algorithmById, algorithmDescriptions, standard);
@@ -89,6 +91,6 @@ test('unverified best/worst complexities are not invented', () => {
   const slow = getGuideEntry('smoothStyle', algorithmById, algorithmDescriptions, standard);
   assert.equal(slow.best, 'O(n)');
   assert.equal(slow.worst, 'O(n log n)');
-  assert.ok(entryMarkup(slow).includes('최악 시간'));
+  assert.ok(entryMarkup(slow).includes('가장 나쁠 때'));
   assert.ok(Object.keys(complexityCases).length < standard.length);
 });

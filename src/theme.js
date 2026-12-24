@@ -2,8 +2,20 @@
  * Colour belongs to values; the interface draws with ink on a sheet.
  * Canvases cannot read CSS variables, so the two they need are mirrored here.
  */
-const LIGHT = { ink: '#17151f', paper: '#ffffff', sheet: '#f1f1f6', mute: '#5b5968' };
-const DARK = { ink: '#f4f3f8', paper: '#131218', sheet: '#1d1b25', mute: '#a5a3b3' };
+const LIGHT = {
+  ink: '#17151f',
+  paper: '#ffffff',
+  sheet: '#f3f3f9',
+  band: '#e3e3ee',
+  mute: '#5b5968',
+};
+const DARK = {
+  ink: '#f4f3f8',
+  paper: '#131218',
+  sheet: '#1d1b25',
+  band: '#2d2a39',
+  mute: '#a5a3b3',
+};
 const KEY = 'sortlab:theme';
 
 export const theme = { ...LIGHT, dark: false };

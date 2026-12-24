@@ -1,9 +1,19 @@
-import { colorForValue } from './palette.js';
+import { Cast, lastChanges } from './cast.js';
+import { prefersStill } from './dom.js';
+import { colorForValue, inkOn } from './palette.js';
 import { theme } from './theme.js';
 
 const UNDERSIDE = '#8a7f78';
 
 const SWEEP_MS = 700;
+
+/** Up to this many bars, each one is drawn as an object that slides to its new place. */
+const TRAVEL_LIMIT = 120;
+/** Above this many steps a second, sliding would only smear. */
+const TRAVEL_RATE = 400;
+const LABEL_WIDTH = 19;
+const HOP_MS = 260;
+const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 export class BarView {
   constructor(canvas, { compact = false, style = 'bars', palette = 'rainbow' } = {}) {
@@ -16,6 +26,9 @@ export class BarView {
     this.height = 1;
     this.length = 0;
     this.ctx = canvas.getContext('2d', { alpha: false });
+    this.cast = null;
+    this.engine = null;
+    this.at = 0;
   }
 
   get padding() {
@@ -37,9 +50,41 @@ export class BarView {
   }
 
   /** `signed` marks values whose sign is an orientation, as in burnt pancake sorting. */
-  draw(values, { highlight, completed, finishedAt = 0, now = performance.now(), signed } = {}) {
+  draw(
+    values,
+    {
+      highlight,
+      completed,
+      finishedAt = 0,
+      now = performance.now(),
+      signed,
+      engine,
+      rate = 10,
+      marks = !this.compact,
+      picked,
+    } = {},
+  ) {
     if (!this.ctx) return;
     this.resize();
+    if (
+      engine &&
+      this.style === 'bars' &&
+      engine.initial.length <= TRAVEL_LIMIT &&
+      rate <= TRAVEL_RATE &&
+      values.length
+    ) {
+      this.follow(engine, values, now, rate);
+      this.paint(now, {
+        active: completed ? null : highlight,
+        finishedAt: completed ? finishedAt : 0,
+        signed,
+        position: engine.position,
+        marks,
+        picked,
+      });
+      return;
+    }
+    this.cast = null;
     const { ctx, width, height, padding } = this;
     ctx.fillStyle = theme.sheet;
     ctx.fillRect(0, 0, width, height);
@@ -132,6 +177,169 @@ export class BarView {
         ctx.fillStyle = theme.ink;
         ctx.fillRect(x, floor + 6, body, 1);
       }
+    }
+  }
+
+  /** Brings the travelling bars up to the engine's position. */
+  follow(engine, values, now, rate) {
+    const delta = engine.position - this.at;
+    const still = prefersStill();
+    if (!this.cast) {
+      this.cast = new Cast(values);
+      this.pivot = this.range = null;
+    } else if (engine !== this.engine) {
+      this.send(this.cast.settle(values), now, still ? 0 : 520);
+    } else if (delta > 0 && delta <= 24) {
+      const time = still ? 0 : Math.max(70, Math.min(420, 1700 / rate));
+      for (let at = this.at; at < engine.position; at++) {
+        const op = engine.eventAt(at);
+        this.send(this.cast.apply(op), now, time, op.t === 's');
+        this.note(op);
+      }
+    } else if (delta) {
+      const undone = delta === -1 && engine.eventAt(engine.position);
+      if (undone?.t === 's') this.send(this.cast.apply(undone), now, still ? 0 : 260);
+      else this.send(this.cast.settle(values), now, still ? 0 : 180);
+      this.pivot = this.range = null;
+      const from = Math.max(0, engine.position - 600);
+      for (let at = from; at < engine.position; at++) this.note(engine.eventAt(at));
+    }
+    if (engine !== this.engine) {
+      this.engine = engine;
+      this.settledAt = null;
+      this.pivot = this.range = null;
+    }
+    if (engine.completed && this.cast.held.length) this.send(this.cast.settle(values), now, 180);
+    if (!this.settledAt && engine.sealed && engine.size < 60000)
+      this.settledAt = lastChanges(engine) || [];
+    this.at = engine.position;
+  }
+
+  note(op) {
+    if (op.t === 'p') this.pivot = this.cast.slots[op.i]?.value ?? null;
+    else if (op.t === 'r') this.range = [op.i, op.j];
+  }
+
+  /** Starts items sliding to their slots. The first one passes in front, in an arc. */
+  send(items, now, time, arc = false) {
+    items.forEach((item, index) => {
+      item.from = item.x ?? item.slot;
+      item.start = now;
+      item.time = item.x === undefined ? 0 : time;
+      item.arc =
+        arc && index === 0 && !this.cast.held.length && Math.abs(item.from - item.slot) > 1.2;
+      item.sent = now;
+    });
+  }
+
+  /**
+   * Draws the travelling bars. `hand` is a bar being dragged: { item, x }.
+   * Marks: outlined bars are being looked at, the band is the part in work, the
+   * dashed line is the pivot, and underlined bars will not move again.
+   */
+  paint(now, { active, finishedAt = 0, signed, position = 0, marks, hand, picked = [] } = {}) {
+    const { ctx, width, height, padding, cast } = this;
+    const { slots, held } = cast;
+    const count = slots.length;
+    this.length = count;
+    ctx.fillStyle = theme.sheet;
+    ctx.fillRect(0, 0, width, height);
+    const step = (width - padding * 2) / count;
+    const body = Math.max(1, step * (step > 9 ? 0.8 : 0.86));
+    const floor = height - (this.compact ? 12 : 30);
+    const room = floor - (this.headroom ?? (this.compact ? 16 : 74));
+    let min = Infinity;
+    let max = 1;
+    for (const item of [...slots, ...held]) {
+      if (!item) continue;
+      min = Math.min(min, Math.abs(item.value));
+      max = Math.max(max, Math.abs(item.value));
+    }
+    const left = (slot) => padding + slot * step + (step - body) / 2;
+    const working = !finishedAt && position > 0;
+
+    if (working && this.range && count > 3 && this.range[1] - this.range[0] < count - 1) {
+      const [low, high] = this.range;
+      ctx.fillStyle = theme.band;
+      ctx.beginPath();
+      ctx.roundRect(padding + low * step, 0, (high - low + 1) * step, height, 0);
+      ctx.fill();
+    }
+
+    const labelled = body >= LABEL_WIDTH && max < 1000;
+    const looked = active && (active.t === 'c' || active.t === 's' || active.t === 'w');
+    // A sort that has lifted a value out compares with the value in its hands.
+    const eyes = looked ? [active.i, active.j].map((i) => slots[i] || held.at(-1)) : [];
+    const drawBar = (item, waiting) => {
+      const t = item.time ? Math.min(1, (now - item.start) / item.time) : 1;
+      const x = item.from === undefined ? item.slot : item.from + (item.slot - item.from) * ease(t);
+      item.x = x;
+      const held = hand?.item === item;
+      const lookedAt = eyes.includes(item) || picked.includes(item) || held;
+      const wish = waiting ? 1 : 0;
+      item.up = (item.up ?? wish) + (wish - (item.up ?? wish)) * 0.25;
+      const raise = lookedAt ? (held ? 16 : this.compact ? 3 : 7) : 0;
+      item.raise = (item.raise ?? 0) + (raise - (item.raise ?? 0)) * 0.35;
+      const tall = Math.max(4, (Math.abs(item.value) / max) * room);
+      const arc = item.arc
+        ? Math.sin(Math.PI * t) * Math.min(this.compact ? 12 : 34, room * 0.12)
+        : 0;
+      const beat = finishedAt ? (now - finishedAt - (item.slot / count) * SWEEP_MS) / HOP_MS : -1;
+      const hop = beat > 0 && beat < 1 ? Math.sin(Math.PI * beat) * (this.compact ? 7 : 16) : 0;
+      const px = held ? hand.x : left(x);
+      const top = floor - tall - item.raise - arc - hop - item.up * Math.min(26, room * 0.1);
+      ctx.globalAlpha = 1 - item.up * 0.4;
+      ctx.beginPath();
+      ctx.roundRect(px, top, body, tall, Math.min(9, body * 0.26, tall / 2));
+      const colour = colorForValue(Math.abs(item.value), min, max, this.palette);
+      ctx.fillStyle = signed && item.value < 0 ? UNDERSIDE : colour;
+      if (t < 1 || held) {
+        ctx.strokeStyle = theme.sheet;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      ctx.fill();
+      if (lookedAt) {
+        ctx.strokeStyle = theme.ink;
+        ctx.lineWidth = Math.max(1.5, Math.min(3, body * 0.12));
+        ctx.stroke();
+      }
+      if (labelled) {
+        const inside = tall > 27;
+        ctx.font = `700 ${Math.min(17, Math.round(body * 0.52))}px "Pretendard Variable", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = inside && !(signed && item.value < 0) ? inkOn(colour) : theme.ink;
+        ctx.fillText(
+          String(Math.abs(item.value)),
+          px + body / 2,
+          inside ? top + tall - 9 : top - 6,
+        );
+      }
+      ctx.globalAlpha = 1;
+      if (marks && this.settledAt?.length && position >= this.settledAt[item.slot] && !waiting) {
+        ctx.fillStyle = theme.ink;
+        ctx.fillRect(px, floor + 9, body, 3);
+      }
+    };
+    const moving = (item) => item.time && now - item.start < item.time;
+    const standing = slots.filter(Boolean);
+    for (const item of held) drawBar(item, true);
+    for (const item of standing) if (!moving(item) && item !== hand?.item) drawBar(item);
+    const travellers = standing.filter((item) => moving(item) && item !== hand?.item);
+    for (const item of travellers.sort((a, b) => (a.arc ? 1 : 0) - (b.arc ? 1 : 0))) drawBar(item);
+    if (hand) drawBar(hand.item);
+
+    if (working && marks && this.pivot) {
+      const y = floor - (Math.abs(this.pivot) / max) * room;
+      ctx.strokeStyle = theme.ink;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(padding, y);
+      ctx.lineTo(width - padding, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
   }
 

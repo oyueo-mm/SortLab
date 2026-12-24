@@ -31,6 +31,15 @@ export function colorForValue(value, min, max, palette = 'rainbow') {
   return `rgb(${channels(ratio, PALETTES[palette] || PALETTES.rainbow).join(',')})`;
 }
 
+/** Dark or white lettering, whichever reads better on a bar of this colour. */
+export function inkOn(colour) {
+  const [r, g, b] = colour.match(/\d+/g).map((part) => {
+    const c = part / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? '#17151f' : '#ffffff';
+}
+
 /** 256 packed RGBA pixels, for writing weaves straight into image data. */
 const tables = new Map();
 export function pixelTable(palette = 'rainbow') {

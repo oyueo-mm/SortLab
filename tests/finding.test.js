@@ -53,7 +53,7 @@ test('settings saved by older versions are repaired', () => {
     compareIds: ['bubble'],
   });
   assert.equal(broken.algo, 'quickHoare');
-  assert.equal(broken.count, 100);
+  assert.equal(broken.count, 24);
   assert.equal(broken.speed, 200);
   assert.equal(broken.style, 'bars');
   assert.equal(broken.compareIds.length, 4);

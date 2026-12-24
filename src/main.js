@@ -21,10 +21,20 @@ const VIEWS = {
 const NAV = [
   ['atlas', '도감', 'book'],
   ['sort', '시뮬레이터', 'bars'],
-  ['compare', '비교', 'compare'],
+  ['compare', '겨루기', 'compare'],
   ['quiz', '퀴즈', 'quiz'],
 ];
-const LOGO = `<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke-width="5"><path stroke="#313aa6" d="M0 28h7C15 28 15 4 23 4h9"/><path stroke="#2ab8a0" d="M0 4h5c7 0 6 8 13 8h14"/><path stroke="#f5c748" d="M0 12h5c8 0 8 8 16 8h11"/><path stroke="#f06248" d="M0 20h6c8 0 9 8 17 8h9"/></svg>`;
+const LOGO = `<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">${[
+  ['#3f4fc0', 9],
+  ['#2ab8a0', 15],
+  ['#f5c748', 21],
+  ['#f06248', 27],
+]
+  .map(
+    ([fill, tall], i) =>
+      `<rect x="${1.5 + i * 7.5}" y="${30 - tall}" width="6" height="${tall}" rx="2" fill="${fill}"/>`,
+  )
+  .join('')}</svg>`;
 
 applyTheme();
 $('#app').innerHTML = `<a class="skip" href="#screen">본문으로 건너뛰기</a>
@@ -59,8 +69,8 @@ function show() {
     home: 'SortLab · 정렬 알고리즘 도감과 시뮬레이터',
     atlas: '정렬 도감 · SortLab',
     sort: `${algorithmById[route.args[0]]?.name} · SortLab`,
-    compare: '정렬 비교 · SortLab',
-    quiz: '무늬 맞히기 · SortLab',
+    compare: '정렬 겨루기 · SortLab',
+    quiz: '정렬 퀴즈 · SortLab',
   };
   document.title = titles[route.page];
   if (route.unknown) toast('없는 주소라서 대신 여기를 열었습니다.');
