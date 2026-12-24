@@ -48,7 +48,7 @@ export function mountAtlas(root, [slug]) {
   let pattern = 'random';
   const traits = new Set();
   root.innerHTML = `<div class="atlas">
-  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>모두 같은 숫자 48개를 정렬했습니다. 다른 것은 방법뿐입니다.</p></header>
+  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>같은 숫자 48개를 정렬했습니다. 아주 느린 정렬만 숫자를 줄였습니다.</p></header>
   <div class="atlas-tools">
     <label class="field search">${icon('search', 18)}<input type="search" id="atlas-query" placeholder="이름, 영어, 초성 (ㅂㅎ)" aria-label="도감에서 찾기" autocomplete="off" /></label>
     <label class="field"><span>배열</span><select id="atlas-pattern">${options(
