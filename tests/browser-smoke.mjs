@@ -244,16 +244,34 @@ try {
     assert.match(await text('#place-0'), /4등/);
   });
 
-  check('a quiz can be finished with the keyboard', async () => {
-    await open('#/quiz', '.quiz-stage');
-    for (let round = 0; round < 8; round++) {
-      await key('1');
-      if (await count('.quiz-bars')) await key('2');
-      await until('a verdict', () => count('.quiz-verdict button'));
-      await run(`document.querySelector('.quiz-verdict button').click()`);
-      await until('the next round', async () => !(await count('.quiz-verdict button')));
+  check('the daily quiz can be finished with the keyboard and is remembered', async () => {
+    await open('#/quiz', '.quiz-doors');
+    await click('a[href="#/quiz/daily"]');
+    for (let round = 0; round < 6; round++) {
+      await until('a question', () => count('.quiz-stage canvas'));
+      await until('a verdict', async () => {
+        await key('1');
+        if (await count('.quiz-bars')) await key('2');
+        return count('[data-next]');
+      });
+      await click('[data-next]');
     }
-    assert.match(await text('.quiz-end h1'), /8개 중/);
+    assert.match(await text('.quiz-end h1'), /6개 중/);
+    await open('#/quiz', '.quiz-doors');
+    assert.equal(await count('.quiz-door .marks i'), 6);
+  });
+
+  check('endless play ends after three misses', async () => {
+    await open('#/quiz/endless', '.quiz-stage canvas');
+    for (let round = 0; round < 60 && !(await count('.quiz-end')); round++) {
+      await until('a verdict', async () => {
+        await key('1');
+        if (await count('.quiz-bars')) await key('2');
+        return count('[data-next]');
+      });
+      await click('[data-next]');
+    }
+    assert.match(await text('.quiz-end h1'), /^\d+문제$/);
   });
 
   check('search opens a sort', async () => {
@@ -276,7 +294,7 @@ try {
 
   check('no page is wider than a phone', async () => {
     await send('Emulation.setDeviceMetricsOverride', PHONE);
-    for (const hash of ['#/', '#/atlas', '#/sort/timsort', '#/compare', '#/quiz']) {
+    for (const hash of ['#/', '#/atlas', '#/sort/timsort', '#/compare', '#/quiz', '#/quiz/race']) {
       await open(hash, 'h1');
       await sleep(200);
       assert.equal(await run('document.documentElement.scrollWidth'), PHONE.width, hash);

@@ -131,8 +131,8 @@ export function mountSort(root, [id, argument], { openSearch }) {
       if (!limited) return;
       toast(
         algorithm.powerOfTwo && !algorithm.maxSize
-          ? `이 정렬은 길이가 2의 거듭제곱이어야 해서 ${number(input.length)}개로 맞췄습니다.`
-          : `이 정렬에 맞춰 배열을 ${number(input.length)}개로 줄였습니다.`,
+          ? `2, 4, 8, 16처럼 떨어지는 길이만 가능해 ${number(input.length)}개로 조정`
+          : `느린 정렬이라 ${number(input.length)}개로 줄임`,
       );
     },
   });
@@ -140,9 +140,9 @@ export function mountSort(root, [id, argument], { openSearch }) {
 
   function resultMarkup(engine) {
     const verdict = engine.failed
-      ? '정렬하지 못했습니다'
+      ? '정렬 실패'
       : algorithm.altersInput
-        ? '순서는 맞지만 원래 값이 아닙니다'
+        ? '끝, 하지만 원래 값이 아님'
         : '정렬 끝';
     const rivals = ['quickHoare', 'merge', 'insertion', 'heap', 'bubble'].filter((x) => x !== id);
     const compare =
@@ -221,7 +221,7 @@ export function mountSort(root, [id, argument], { openSearch }) {
 
   function saveWeave() {
     const [engine] = simulator.player.engines;
-    if (!engine.sealed) return toast('과정을 다 기록한 뒤에 저장할 수 있습니다.');
+    if (!engine.sealed) return toast('아직 기록 중');
     const sheet = document.createElement('canvas');
     sheet.width = 2400;
     sheet.height = 1600;

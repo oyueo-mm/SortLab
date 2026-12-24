@@ -44,7 +44,7 @@ export function growthMarkup(points, name) {
   const ns = points.map((point) => point.n);
   const powers = Array.from({ length: high - low + 1 }, (_, i) => 10 ** (low + i));
   const compact = (value) => (value >= 10000 ? `${number(value / 10000)}만` : number(value));
-  return `<svg class="growth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${name}의 배열 크기별 연산 수. 아래 표에 같은 값이 있습니다.">
+  return `<svg class="growth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${name}의 배열 크기별 단계 수, 아래 표와 같은 값">
     ${powers.map((p) => `<line class="grid" x1="${BOX.left}" x2="${W - BOX.right}" y1="${y(p)}" y2="${y(p)}" /><text class="tick" x="${BOX.left - 10}" y="${y(p) + 4}" text-anchor="end">${compact(p)}</text>`).join('')}
     ${ns.map((n) => `<text class="tick" x="${x(n)}" y="${H - 14}" text-anchor="middle">${n}</text>`).join('')}
     ${guides.map(([label, f]) => `<path class="guide" d="${path(ns.map((n) => [n, f(n)]))}" /><text class="guide-label" x="${x(last) + 12}" y="${y(f(last)) + 4}">${label}</text>`).join('')}

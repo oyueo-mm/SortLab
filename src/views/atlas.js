@@ -1,6 +1,6 @@
 import { algorithmDescriptions } from '../descriptions.js';
 import { patterns } from '../data.js';
-import { $, $$, escapeHtml, sentence } from '../dom.js';
+import { $, $$, escapeHtml } from '../dom.js';
 import { FAMILIES, parodies, standard } from '../families.js';
 import { icon } from '../icons.js';
 import { LIBRARY_SPEEDS, sortLibraryAlgorithms } from '../library.js';
@@ -32,7 +32,7 @@ function card(algorithm, pattern) {
   const facts = [algorithm.avg, algorithm.stable ? '안정' : ''].filter(Boolean).join(' · ');
   return `<li><a class="card" data-id="${algorithm.id}" href="#/sort/${algorithm.id}${pattern === 'random' ? '' : `/${pattern}`}">
     <canvas ${prefs.libraryView === 'weave' ? `data-weave="${algorithm.id}"` : `data-motion="${algorithm.id}"`} data-pattern="${pattern}" aria-hidden="true"></canvas>
-    <b>${escapeHtml(algorithm.name)}</b><span>${escapeHtml(sentence(algorithmDescriptions[algorithm.id].summary))}</span><small>${escapeHtml(facts)}</small></a></li>`;
+    <b>${escapeHtml(algorithm.name)}</b><span>${escapeHtml(algorithmDescriptions[algorithm.id].summary)}</span><small>${escapeHtml(facts)}</small></a></li>`;
 }
 
 export function mountAtlas(root, [slug]) {
@@ -40,7 +40,7 @@ export function mountAtlas(root, [slug]) {
   let pattern = 'random';
   const traits = new Set();
   root.innerHTML = `<div class="atlas">
-  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>마음에 드는 움직임을 눌러 보세요.</p></header>
+  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>93가지 정렬과 패러디 14가지</p></header>
   <div class="atlas-tools">
     <label class="field search">${icon('search', 18)}<input type="search" id="atlas-query" placeholder="이름, 영어, 초성 (ㅂㅎ)" aria-label="도감에서 찾기" autocomplete="off" /></label>
     <div class="traits" role="group" aria-label="성질로 거르기">${TRAITS.map(([id, name]) => `<button type="button" class="choice" data-trait="${id}" aria-pressed="false">${name}</button>`).join('')}</div>
@@ -89,7 +89,7 @@ export function mountAtlas(root, [slug]) {
       {
         slug: 'parody',
         name: '패러디·실험',
-        note: '정렬이 아닌 것도 있습니다. 값을 지우거나 바꾸고, 끝내 정렬하지 못하기도 합니다.',
+        note: '값을 지우거나, 바꾸거나, 영영 안 끝나는 정렬들',
         items: parodies.filter(keep),
       },
     ];
@@ -105,7 +105,7 @@ export function mountAtlas(root, [slug]) {
         .join('')}</ul></section>`,
         )
         .join('') ||
-      `<div class="empty"><p>“${escapeHtml(query)}”에 맞는 정렬이 없습니다.</p><button type="button" class="button" data-reset>조건 지우기</button></div>`;
+      `<div class="empty"><p>“${escapeHtml(query)}” 검색 결과 없음</p><button type="button" class="button" data-reset>조건 지우기</button></div>`;
     for (const chapter of chapters) {
       const link = $(`[data-chapter="${chapter.slug}"]`, root);
       link.disabled = !chapter.items.length;

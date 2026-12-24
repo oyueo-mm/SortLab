@@ -81,7 +81,7 @@ test('every entry, parodies included, renders its facts, steps and source withou
   assert.equal(page('no-such-sort'), '');
 });
 test('sorts that cheat or may never finish say so', () => {
-  assert.ok(page('stalin').includes('정렬이 아닙니다'));
+  assert.ok(page('stalin').includes('진짜 정렬 아님'));
   assert.ok(!page('merge').includes('class="notice"'));
 });
 test('unverified best/worst complexities are not invented', () => {

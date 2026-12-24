@@ -73,7 +73,7 @@ function pictureSection(state, name) {
     `<p class="image-source-name">${escapeHtml(name)}</p>
     <div class="art-presets">${presets}</div>${credit}
     <label class="button upload" for="image-upload">내 이미지 고르기<input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="이미지 파일 선택" /></label>
-    <p class="setting-note">사진은 이 기기에서만 처리됩니다.</p>
+    <p class="setting-note">사진은 이 기기 밖으로 나가지 않음</p>
     <details ${SAMPLES.includes(state.imageTheme) ? 'open' : ''}><summary>기존 풍경</summary>${choices(
       'image-theme',
       SAMPLES.map((id) => [id, IMAGE_THEMES[id]]),
@@ -117,9 +117,9 @@ export function parseCustomArray(text) {
   const parts = String(text)
     .split(/[\s,]+/)
     .filter(Boolean);
-  if (parts.length < 2) return { error: '숫자를 두 개 이상 적어 주세요.' };
-  if (parts.length > 200) return { error: '200개까지 넣을 수 있습니다.' };
+  if (parts.length < 2) return { error: '숫자 두 개 이상 필요' };
+  if (parts.length > 200) return { error: '최대 200개' };
   const wrong = parts.find((part) => !/^\d{1,4}$/.test(part) || Number(part) < 1);
-  if (wrong) return { error: `“${wrong.slice(0, 12)}”은 쓸 수 없습니다. 1–9999 정수만 됩니다.` };
+  if (wrong) return { error: `“${wrong.slice(0, 12)}” 사용 불가. 1–9999 정수만 가능` };
   return { values: parts.map(Number) };
 }

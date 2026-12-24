@@ -9,9 +9,6 @@ export const escapeHtml = (text) =>
 
 export const number = (value) => Math.round(value).toLocaleString('ko-KR');
 
-/** Catalogue notes are stored without a final period. */
-export const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
-
 export const prefersStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let timer;

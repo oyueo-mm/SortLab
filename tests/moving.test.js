@@ -73,12 +73,12 @@ test('fewest moves counts what lies outside the longest rising run', () => {
   assert.equal(fewestMoves([2, 2, 1, 2]), 1);
 });
 
-test('events are told by value, with the right particles', () => {
+test('events are told by value', () => {
   const { bubble, radixLsd } = algorithmById;
-  assert.equal(describeEvent({ t: 'c', i: 0, j: 1 }, bubble, [12, 7]), '12가 7보다 큽니다');
-  assert.equal(describeEvent({ t: 'c', i: 0, j: 1 }, bubble, [3, 10]), '3이 10보다 작습니다');
-  assert.equal(describeEvent({ t: 's', i: 0, j: 1 }, bubble, [6, 9]), '6과 9의 자리를 바꿉니다');
-  assert.equal(describeEvent({ t: 'c', i: 0, j: 0 }, radixLsd, [5]), '5를 읽습니다');
+  assert.equal(describeEvent({ t: 'c', i: 0, j: 1 }, bubble, [12, 7]), '12 > 7');
+  assert.equal(describeEvent({ t: 'c', i: 0, j: 1 }, bubble, [3, 10]), '3 < 10');
+  assert.equal(describeEvent({ t: 's', i: 0, j: 1 }, bubble, [6, 9]), '6 ↔ 9 교환');
+  assert.equal(describeEvent({ t: 'c', i: 0, j: 0 }, radixLsd, [5]), '5 확인');
 });
 
 test('old defaults saved in the browser give way, real choices stay', () => {
