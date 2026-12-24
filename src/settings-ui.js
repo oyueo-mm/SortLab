@@ -1,18 +1,125 @@
+import { ART_BY_ID, ART_PRESETS } from './art-presets.js';
+import { escapeHtml } from './dom.js';
 import { IMAGE_MODES, IMAGE_PIECES, IMAGE_THEMES } from './image-sort.js';
 import { PALETTE_LABELS } from './palette.js';
-import { ART_PRESETS,ART_BY_ID } from './art-presets.js';
-export function escapeSettingsHtml(value){return String(value).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));}
-export function settingsMarkup(state,patterns,SIZE_PRESETS,imageAssetName) {
-  const imageMode=state.style==='image',currentModes=imageMode?patterns.filter(p=>['random','ascending','descending','nearly'].includes(p.id)):patterns;
-  const appliedCount=state.imageEffectiveCount??state.imageCount,limited=imageMode&&appliedCount<state.imageCount,appliedLabel=state.imageMode==='strips'?String(appliedCount):Math.round(Math.sqrt(appliedCount))+'×'+Math.round(Math.sqrt(appliedCount));
-  const sizeSection=imageMode?`<div class="setting-section"><span class="setting-label">${state.imageMode==='strips'?'세로 조각':'타일 수'}</span><div class="size-presets image-piece-options">${IMAGE_PIECES[state.imageMode].map(n=>`<button type="button" class="size-preset ${n===state.imageCount?'active':''}" data-action="image-count" data-value="${n}" aria-pressed="${n===state.imageCount}">${state.imageMode==='strips'?n:Math.round(Math.sqrt(n))+'×'+Math.round(Math.sqrt(n))}</button>`).join('')}</div>${limited?`<span class="image-size-limit" aria-live="polite">실제 적용 ${appliedLabel} · 알고리즘 제한</span>`:''}</div>`:`<div class="setting-section"><div class="setting-row"><label class="setting-label" for="count-range">배열</label><input class="setting-value size-number" id="count-number" data-setting="count-number" type="number" min="5" max="10000" step="1" value="${state.count}" aria-label="배열 크기 직접 입력" /></div><input class="setting-range" data-setting="count" id="count-range" type="range" min="5" max="10000" step="1" value="${state.count}" aria-label="배열 크기" /><div class="size-presets">${SIZE_PRESETS.map(n=>`<button type="button" class="size-preset ${state.count===n?'active':''}" data-action="count-preset" data-value="${n}">${n.toLocaleString('ko-KR')}</button>`).join('')}</div></div>`;
-  const styleOptions=[['bars','막대'],['dots','점'],['circle','원형'],['image','이미지']];
-  const styleSection=`<div class="setting-section"><span class="setting-label">표현</span><div class="button-group">${styleOptions.map(([id,name])=>`<button type="button" class="choice ${state.style===id?'active':''}" data-action="style" data-value="${id}" aria-pressed="${state.style===id}">${name}</button>`).join('')}</div></div>`;
-  const artCards=ART_PRESETS.map(art=>`<button type="button" class="art-preset ${state.imageTheme===art.id?'active':''}" data-action="image-theme" data-value="${art.id}" aria-pressed="${state.imageTheme===art.id}" title="${escapeSettingsHtml(art.creator)} · ${escapeSettingsHtml(art.name)}"><img src="./${art.url}" alt="" width="80" height="58" loading="lazy"/><span>${escapeSettingsHtml(art.name)}</span></button>`).join('');
-  const sampleButtons=['lake','sunset','aurora'].map(id=>`<button type="button" class="choice ${state.imageTheme===id?'active':''}" data-action="image-theme" data-value="${id}" aria-pressed="${state.imageTheme===id}">${IMAGE_THEMES[id]}</button>`).join('');
-  const art=ART_BY_ID[state.imageTheme];
-  const artCredit=art?`<a class="art-credit" href="${escapeSettingsHtml(art.source)}" target="_blank" rel="noopener noreferrer">작품 출처 · ${escapeSettingsHtml(art.license)}</a>`:'';
-  const imageSettings=imageMode?`<div class="setting-section"><span class="setting-label">이미지 정렬</span><div class="button-group">${Object.entries(IMAGE_MODES).map(([id,name])=>`<button type="button" class="choice ${state.imageMode===id?'active':''}" data-action="image-mode" data-value="${id}" aria-pressed="${state.imageMode===id}">${name}</button>`).join('')}</div></div><div class="setting-section"><span class="setting-label">이미지</span><div class="image-source"><canvas id="image-source-preview" width="144" height="90" role="img" aria-label="선택한 이미지 미리보기"></canvas><span class="image-source-name">${escapeSettingsHtml(imageAssetName)}</span></div><div class="art-presets-grid">${artCards}</div>${artCredit}<div class="image-other"><label class="choice image-upload-label ${state.imageTheme==='upload'?'active':''}" for="image-upload">내 이미지<input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="이미지 파일 선택" /></label><details class="legacy-samples" ${['lake','sunset','aurora'].includes(state.imageTheme)?'open':''}><summary>기존 풍경</summary><div class="button-group">${sampleButtons}</div></details></div><span class="image-local-note">사진은 기기에서만 처리됩니다.</span></div>`:`<div class="setting-section"><span class="setting-label">색상</span><div class="button-group">${Object.entries(PALETTE_LABELS).map(([id,name])=>`<button type="button" class="choice ${state.palette===id?'active':''}" data-action="palette" data-value="${id}" aria-pressed="${state.palette===id}">${name}</button>`).join('')}</div></div>`;
-  const patternSection=`<div class="setting-section"><span class="setting-label">배열 형태</span><div class="button-group">${currentModes.map(p=>`<button type="button" class="choice ${state.pattern===p.id?'active':''}" data-action="pattern" data-value="${p.id}">${p.name}</button>`).join('')}</div></div>`;
-  return `<div class="settings-panel" role="dialog" aria-label="정렬 설정"><div class="setting-row"><span class="setting-label">설정</span><button type="button" class="icon-btn" data-action="settings" aria-label="닫기">×</button></div>${styleSection}${imageSettings}${sizeSection}<div class="setting-section"><div class="setting-row"><label class="setting-label" for="speed-range">속도</label><span class="setting-value" id="speed-label">${state.speed}×</span></div><input class="setting-range" data-setting="speed" id="speed-range" type="range" min="1" max="200" step="1" value="${state.speed}" aria-label="정렬 속도" /></div>${patternSection}<hr class="setting-line"/><div class="setting-row"><span class="setting-label">사운드</span><button class="toggle ${state.soundOn?'on':''}" role="switch" aria-checked="${state.soundOn}" data-action="sound" aria-label="사운드 켜기 또는 끄기"></button></div><div class="setting-section"><div class="setting-row"><label class="setting-label" for="volume-range">볼륨</label><span class="setting-value" id="volume-label">${state.volume}%</span></div><input class="setting-range" data-setting="volume" id="volume-range" type="range" min="0" max="100" step="1" value="${state.volume}" /></div><div class="setting-section"><span class="setting-label">음색</span><div class="button-group">${[['retro','레트로'],['soft','부드러운'],['click','기계음'],['synth','신시사이저']].map(([id,name])=>`<button type="button" class="choice ${state.soundStyle===id?'active':''}" data-action="sound-style" data-value="${id}">${name}</button>`).join('')}</div></div></div>`;
+
+const IMAGE_PATTERNS = ['random', 'ascending', 'descending', 'nearly'];
+const SAMPLES = ['lake', 'sunset', 'aurora'];
+const STYLE_LABELS = [
+  ['bars', '막대'],
+  ['dots', '점'],
+  ['circle', '원형'],
+  ['image', '이미지'],
+];
+const SOUND_LABELS = [
+  ['retro', '레트로'],
+  ['soft', '부드러운'],
+  ['click', '기계음'],
+  ['synth', '신시사이저'],
+];
+
+function choices(action, options, selected) {
+  return `<div class="choices">${options
+    .map(
+      ([id, name]) =>
+        `<button type="button" class="choice" data-action="${action}" data-value="${id}" aria-pressed="${String(id) === String(selected)}">${escapeHtml(name)}</button>`,
+    )
+    .join('')}</div>`;
+}
+
+const section = (label, body) =>
+  `<div class="setting"><h3 class="setting-label">${label}</h3>${body}</div>`;
+
+function arraySize(state, presets) {
+  return `<div class="setting"><div class="setting-row"><label class="setting-label" for="count-range">배열 크기</label>
+    <input class="size-number" id="count-number" data-setting="count-number" type="number" min="5" max="10000" step="1" value="${state.count}" aria-label="배열 크기 직접 입력" /></div>
+    <input data-setting="count" id="count-range" type="range" min="5" max="1000" step="1" value="${state.count}" aria-label="배열 크기" />
+    ${choices(
+      'count-preset',
+      presets.map((n) => [n, n.toLocaleString('ko-KR')]),
+      state.custom ? '' : state.count,
+    )}</div>`;
+}
+
+function imageSize(state) {
+  const strips = state.imageMode === 'strips';
+  const label = (n) => (strips ? String(n) : `${Math.sqrt(n)}×${Math.sqrt(n)}`);
+  const applied = state.imageEffectiveCount ?? state.imageCount;
+  const limited =
+    applied < state.imageCount
+      ? `<p class="setting-note image-size-limit" aria-live="polite">실제 적용 ${label(applied)} · 알고리즘 제한</p>`
+      : '';
+  return section(
+    strips ? '세로 조각' : '타일 수',
+    choices(
+      'image-count',
+      IMAGE_PIECES[state.imageMode].map((n) => [n, label(n)]),
+      state.imageCount,
+    ) + limited,
+  );
+}
+
+function pictureSection(state, name) {
+  const art = ART_BY_ID[state.imageTheme];
+  const presets = ART_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="art-preset" data-action="image-theme" data-value="${preset.id}" aria-pressed="${state.imageTheme === preset.id}" title="${escapeHtml(preset.creator)} · ${escapeHtml(preset.name)}"><img src="./${preset.url}" alt="" width="80" height="58" loading="lazy" /><span>${escapeHtml(preset.name)}</span></button>`,
+  ).join('');
+  const credit = art
+    ? `<a class="art-credit" href="${escapeHtml(art.source)}" target="_blank" rel="noopener noreferrer">작품 출처 · ${escapeHtml(art.license)}</a>`
+    : '';
+  return section(
+    '이미지',
+    `<p class="image-source-name">${escapeHtml(name)}</p>
+    <div class="art-presets">${presets}</div>${credit}
+    <label class="button upload" for="image-upload">내 이미지 고르기<input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="이미지 파일 선택" /></label>
+    <p class="setting-note">사진은 이 기기에서만 처리됩니다.</p>
+    <details ${SAMPLES.includes(state.imageTheme) ? 'open' : ''}><summary>기존 풍경</summary>${choices(
+      'image-theme',
+      SAMPLES.map((id) => [id, IMAGE_THEMES[id]]),
+      state.imageTheme,
+    )}</details>`,
+  );
+}
+
+function customSection(state) {
+  const values = state.custom?.join(', ') ?? '';
+  return `<details class="setting custom" ${values ? 'open' : ''}><summary>배열 직접 입력</summary>
+    <form data-form="custom"><textarea id="custom-values" rows="2" inputmode="numeric" placeholder="5, 3, 8, 1" aria-label="정렬할 숫자, 쉼표나 띄어쓰기로 구분">${values}</textarea>
+    <p class="setting-note" id="custom-note">1부터 9999까지의 정수 2–200개</p>
+    <div class="setting-row"><button type="submit" class="button">이 배열로 정렬</button>${values ? '<button type="button" class="button quiet" data-action="custom-clear">지우기</button>' : ''}</div></form></details>`;
+}
+
+export function settingsMarkup(state, patterns, presets, imageName) {
+  const image = state.style === 'image';
+  const usable = image ? patterns.filter((p) => IMAGE_PATTERNS.includes(p.id)) : patterns;
+  return `${section(
+    '배열 형태',
+    choices(
+      'pattern',
+      usable.map((p) => [p.id, p.name]),
+      state.custom && !image ? '' : state.pattern,
+    ),
+  )}${image ? imageSize(state) : arraySize(state, presets)}${section('표현', choices('style', STYLE_LABELS, state.style))}${
+    image
+      ? section(
+          '이미지 자르기',
+          choices('image-mode', Object.entries(IMAGE_MODES), state.imageMode),
+        ) + pictureSection(state, imageName)
+      : section('색상', choices('palette', Object.entries(PALETTE_LABELS), state.palette))
+  }<div class="setting"><div class="setting-row"><label class="setting-label" for="volume-range">소리 크기</label><output id="volume-label">${state.volume}%</output></div>
+    <input data-setting="volume" id="volume-range" type="range" min="0" max="100" step="1" value="${state.volume}" />
+    ${choices('sound-style', SOUND_LABELS, state.soundStyle)}</div>${image || state.hideCustom ? '' : customSection(state)}`;
+}
+
+/** Reads "5, 3 8" into numbers, or explains what is wrong with it. */
+export function parseCustomArray(text) {
+  const parts = String(text)
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  if (parts.length < 2) return { error: '숫자를 두 개 이상 적어 주세요.' };
+  if (parts.length > 200) return { error: '200개까지 넣을 수 있습니다.' };
+  const wrong = parts.find((part) => !/^\d{1,4}$/.test(part) || Number(part) < 1);
+  if (wrong) return { error: `“${wrong.slice(0, 12)}”은 쓸 수 없습니다. 1–9999 정수만 됩니다.` };
+  return { values: parts.map(Number) };
 }
