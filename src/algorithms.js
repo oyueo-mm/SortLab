@@ -250,27 +250,41 @@ function* mergeSort(a) {
   yield* sort(0, a.length);
 }
 function* tree(a) {
-  const values = [];
-  function insert(node, value, source) {
-    if (!node) return { value, source, count: 1, left: null, right: null };
-    if (value < node.value) node.left = insert(node.left, value, source);
-    else if (value > node.value) node.right = insert(node.right, value, source);
-    else node.count++;
-    return node;
-  }
   let root = null;
   for (let i = 0; i < a.length; i++) {
-    if (i > 0) yield C(i - 1, i);
-    root = insert(root, a[i], i);
+    const node = { value: a[i], index: i, count: 1, left: null, right: null };
+    if (!root) {
+      root = node;
+      continue;
+    }
+    let at = root;
+    while (true) {
+      yield C(i, at.index);
+      if (node.value === at.value) {
+        at.count++;
+        break;
+      }
+      const side = node.value < at.value ? 'left' : 'right';
+      if (!at[side]) {
+        at[side] = node;
+        break;
+      }
+      at = at[side];
+    }
   }
-  function traverse(node) {
-    if (!node) return;
-    traverse(node.left);
-    for (let x = 0; x < node.count; x++) values.push(node.value);
-    traverse(node.right);
+  // An explicit stack: a sorted input makes the tree as deep as the array is long.
+  const stack = [];
+  let node = root;
+  let k = 0;
+  while (node || stack.length) {
+    while (node) {
+      stack.push(node);
+      node = node.left;
+    }
+    node = stack.pop();
+    for (let copy = 0; copy < node.count; copy++) yield* write(a, k++, node.value);
+    node = node.right;
   }
-  traverse(root);
-  for (let i = 0; i < a.length; i++) yield* write(a, i, values[i]);
 }
 function* cycle(a) {
   for (let start = 0; start < a.length - 1; start++) {
@@ -1158,7 +1172,7 @@ export const algorithms = [
     category: '힙·트리',
     avg: 'O(n log n)',
     space: 'O(n)',
-    stable: false,
+    stable: true,
     fn: tree,
   },
   {
@@ -1545,6 +1559,7 @@ export const algorithms = [
 ];
 
 const quadraticIds = new Set([
+  'tree',
   'bubble',
   'selection',
   'exchange',

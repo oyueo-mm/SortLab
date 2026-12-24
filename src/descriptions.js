@@ -56,10 +56,6 @@ export const algorithmDescriptions = {
     summary: '카르테시안 트리에서 작은 원소부터 추출한다.',
     detail: '트리의 부모는 자식보다 작고, 중위 순회가 원래 입력 순서를 보존한다.',
   },
-  smoothStyle: {
-    summary: '정렬 여부를 우선 검사하는 적응형 힙 정렬이다.',
-    detail: '레오나르도 힙을 완전 구현한 Smoothsort가 아닌 교육용 적응형 힙 변형이다.',
-  },
   americanFlag: {
     summary: '상위 자리부터 제자리 버킷으로 분할한다.',
     detail: 'MSD 기수 정렬의 제자리 순열 방식으로 버킷을 완성한다.',

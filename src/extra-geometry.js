@@ -460,7 +460,7 @@ export const extraGeometry = [
     category: '정렬 네트워크',
     avg: 'O(n²) 이 구현 상한',
     space: 'O(n)',
-    stable: true,
+    stable: false,
     fn: columnSortDemo,
     maxSize: 1024,
     grid: true,

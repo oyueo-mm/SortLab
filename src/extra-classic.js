@@ -339,31 +339,36 @@ function* inplaceMerge(a) {
   yield* q(0, a.length);
 }
 function* dropMerge(a) {
-  const kept = [],
-    dropped = [];
+  const last = a.length - 1;
+  const kept = [];
+  let dropped = [];
   for (let i = 0; i < a.length; i++) {
-    if (kept.length) {
-      yield C(Math.max(0, i - 1), i);
-    }
+    if (kept.length) yield C(Math.max(0, i - 1), i);
     if (!kept.length || a[i] >= kept[kept.length - 1]) kept.push(a[i]);
     else dropped.push(a[i]);
   }
-  for (let i = 1; i < dropped.length; i++) {
-    const v = dropped[i];
-    let j = i;
-    while (j > 0) {
-      yield C(Math.min(a.length - 1, j - 1), Math.min(a.length - 1, j));
-      if (dropped[j - 1] <= v) break;
-      dropped[j] = dropped[j - 1];
-      j--;
+  // Only the dropped values need a full sort, so nearly sorted input stays close to O(n).
+  for (let width = 1; width < dropped.length; width *= 2) {
+    const merged = [];
+    for (let lo = 0; lo < dropped.length; lo += width * 2) {
+      const mid = Math.min(dropped.length, lo + width);
+      const hi = Math.min(dropped.length, lo + width * 2);
+      let l = lo;
+      let r = mid;
+      while (l < mid && r < hi) {
+        yield C(Math.min(last, l), Math.min(last, r));
+        merged.push(dropped[l] <= dropped[r] ? dropped[l++] : dropped[r++]);
+      }
+      while (l < mid) merged.push(dropped[l++]);
+      while (r < hi) merged.push(dropped[r++]);
     }
-    dropped[j] = v;
+    dropped = merged;
   }
-  let i = 0,
-    j = 0,
-    k = 0;
+  let i = 0;
+  let j = 0;
+  let k = 0;
   while (i < kept.length && j < dropped.length) {
-    yield C(Math.min(a.length - 1, i), Math.min(a.length - 1, j));
+    yield C(Math.min(last, i), Math.min(last, j));
     yield* write(a, k++, kept[i] <= dropped[j] ? kept[i++] : dropped[j++]);
   }
   while (i < kept.length) yield* write(a, k++, kept[i++]);
@@ -479,7 +484,7 @@ export const extraClassic = [
     category: '삽입·간격',
     avg: 'O(n²)',
     space: 'O(n)',
-    stable: true,
+    stable: false,
     fn: doubleInsertion,
   },
   {
@@ -557,7 +562,7 @@ export const extraClassic = [
     name: '드롭 병합 정렬',
     en: 'Drop-Merge Sort',
     category: '병합',
-    avg: '입력에 따라 다름',
+    avg: 'O(n + k log k)',
     space: 'O(n)',
     stable: true,
     fn: dropMerge,

@@ -239,8 +239,9 @@ function* fourAryHeap(a) {
   const n = a.length;
   function* sift(i, end) {
     while (4 * i + 1 < end) {
-      let best = 4 * i + 1;
-      for (let k = best + 1; k < Math.min(end, best + 4); k++) {
+      const first = 4 * i + 1;
+      let best = first;
+      for (let k = first + 1; k < Math.min(end, first + 4); k++) {
         yield C(k, best);
         if (a[k] > a[best]) best = k;
       }

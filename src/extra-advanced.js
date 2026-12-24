@@ -284,7 +284,7 @@ function* powerSort(a) {
     const r = runs.pop(),
       l = runs.pop();
     yield* merge(l.lo, l.hi, r.hi);
-    runs.push({ lo: l.lo, hi: r.hi, power: l.power });
+    runs.push({ lo: l.lo, hi: r.hi, power: r.power });
   }
   for (let i = 0; i < n;) {
     const lo = i++;
@@ -300,7 +300,8 @@ function* powerSort(a) {
     if (runs.length) {
       const prev = runs.at(-1),
         p = power(prev.lo, prev.hi, i);
-      while (runs.length > 1 && runs.at(-1).power >= p) yield* collapse();
+      // runs[i].power is the power of the boundary between run i and run i + 1.
+      while (runs.length > 1 && runs.at(-2).power > p) yield* collapse();
       runs.at(-1).power = p;
     }
     runs.push({ lo, hi: i, power: Infinity });

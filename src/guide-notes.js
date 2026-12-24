@@ -606,6 +606,22 @@ export const complexityCases = {
   timsort: ['O(n)', 'O(n log n)'],
   introsort: ['O(n log n)', 'O(n log n)'],
   naturalMerge: ['O(n)', 'O(n log n)'],
+  cocktail: ['O(n)', 'O(n²)'],
+  gnome: ['O(n)', 'O(n²)'],
+  oddEven: ['O(n)', 'O(n²)'],
+  exchange: ['O(n²)', 'O(n²)'],
+  doubleSelection: ['O(n²)', 'O(n²)'],
+  pairInsertion: ['O(n)', 'O(n²)'],
+  dualPivotQuick: ['O(n log n)', 'O(n²)'],
+  threeWayQuick: ['O(n)', 'O(n²)'],
+  dropMerge: ['O(n)', 'O(n log n)'],
+  powerSort: ['O(n)', 'O(n log n)'],
+  tree: ['O(n log n)', 'O(n²)'],
+  tournament: ['O(n log n)', 'O(n log n)'],
+  weakHeap: ['O(n log n)', 'O(n log n)'],
+  cycle: ['O(n²)', 'O(n²)'],
+  strand: ['O(n)', 'O(n²)'],
+  rankSort: ['O(n²)', 'O(n²)'],
 };
 
 Object.assign(guideNotes, additionalGuideNotes);
