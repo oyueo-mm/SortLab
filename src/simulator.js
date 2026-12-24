@@ -45,27 +45,20 @@ export function transportMarkup() {
 export const readsKeys = (algorithm) =>
   algorithm.category === '분포·기수' || algorithm.id === 'bead';
 
-/** Final consonants of the Sino-Korean digits, which decide the particle after a number. */
-const CLOSED = { 0: true, 1: true, 3: true, 6: true, 7: true, 8: true };
-export const particle = (value, closed, open) =>
-  `${number(value)}${CLOSED[String(Math.round(value)).at(-1)] ? closed : open}`;
-
-/** Says what just happened, by value: "12가 7보다 크다". `values` is the array after the event. */
+/** What just happened, by value: "12 > 7". `values` is the array after the event. */
 export function describeEvent(op, algorithm, values) {
   if (!op) return '';
   const a = Math.abs(values[op.i]);
   const b = Math.abs(values[op.j]);
   if (op.t === 'c') {
-    if (readsKeys(algorithm) || !Number.isFinite(b)) return `${particle(a, '을', '를')} 읽습니다`;
-    if (a === b) return `${particle(a, '과', '와')} ${particle(b, '이', '가')} 같습니다`;
-    return `${particle(a, '이', '가')} ${number(b)}보다 ${a > b ? '큽니다' : '작습니다'}`;
+    if (readsKeys(algorithm) || !Number.isFinite(b)) return `${number(a)} 확인`;
+    return `${number(a)} ${a > b ? '>' : a < b ? '<' : '='} ${number(b)}`;
   }
-  if (op.t === 's') return `${particle(a, '과', '와')} ${number(b)}의 자리를 바꿉니다`;
-  if (op.t === 'w')
-    return `${particle(Math.abs(op.v), '을', '를')} ${number(op.i + 1)}번째 자리에 놓습니다`;
-  if (op.t === 'd') return `${particle(Math.abs(op.v), '을', '를')} 지웁니다`;
-  if (op.t === 'p') return `${particle(a, '을', '를')} 기준으로 삼습니다`;
-  return `${number(op.i + 1)}번째부터 ${number(op.j + 1)}번째까지 다룹니다`;
+  if (op.t === 's') return `${number(a)} ↔ ${number(b)} 교환`;
+  if (op.t === 'w') return `${number(Math.abs(op.v))} → ${number(op.i + 1)}번 칸`;
+  if (op.t === 'd') return `${number(Math.abs(op.v))} 삭제`;
+  if (op.t === 'p') return `기준 ${number(a)}`;
+  return `${number(op.i + 1)}번~${number(op.j + 1)}번 칸`;
 }
 
 /**
@@ -186,7 +179,7 @@ export class Simulator {
     if (player.recorded && player.engines.some((engine) => engine.overflow)) {
       // This input needs more steps than can be kept, so try again with half of it.
       const half = Math.max(16, Math.floor(this.input.length / 2));
-      toast(`연산이 너무 많아 배열을 ${number(half)}개로 줄였습니다.`);
+      toast(`단계가 너무 많아 ${number(half)}개로 줄임`);
       this.load(
         this.showsPicture
           ? imageInputFor(
@@ -241,7 +234,7 @@ export class Simulator {
     try {
       if (theme !== 'upload' && !(await choosePicture(theme))) return;
     } catch {
-      toast('그림을 불러오지 못했습니다. 다른 그림을 골라 주세요.');
+      toast('그림 불러오기 실패, 다른 그림으로 시도');
       if (picture.asset) return;
       await choosePicture('lake');
     }

@@ -19,7 +19,7 @@ function render() {
             `<li id="hit-${index}" role="option" aria-selected="${index === 0}" data-pick="${a.id}"><b>${escapeHtml(a.name)}</b><span lang="en">${escapeHtml(a.en)}</span><small>${familyOf(a).name}</small></li>`,
         )
         .join('')
-    : '<li class="nothing">맞는 정렬이 없습니다. 영어 이름이나 초성으로도 찾을 수 있습니다.</li>';
+    : '<li class="nothing">찾는 정렬 없음. 영어 이름이나 초성(ㅂㅎ)도 가능</li>';
   $('#search-results').scrollTop = 0;
   $('#search-query').setAttribute('aria-activedescendant', items.length ? 'hit-0' : '');
 }

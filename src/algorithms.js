@@ -667,7 +667,7 @@ function* bogo(a) {
     if (yield* sorted()) return;
     for (let i = a.length - 1; i > 0; i--) yield* swap(a, i, Math.floor(rand() * (i + 1)));
   }
-  throw new Error('보고 정렬의 최대 시도 횟수를 초과했습니다.');
+  throw new Error('보고 정렬: 시도 한도 초과');
 }
 function* strand(a) {
   const remaining = a.slice();
@@ -1001,7 +1001,7 @@ function* bozoSort(a) {
       j = Math.floor(rand() * a.length);
     yield* swap(a, i, j);
   }
-  throw new Error('보조 정렬의 시도 한도에 도달했습니다.');
+  throw new Error('보조 정렬: 시도 한도 초과');
 }
 function* miracleSort(a) {
   for (let attempt = 0; attempt < 72; attempt++) {
@@ -1012,7 +1012,7 @@ function* miracleSort(a) {
     }
     if (sorted) return;
   }
-  throw new Error('기적이 일어나지 않아 정렬을 종료했습니다.');
+  throw new Error('기적은 없었음');
 }
 function* quantumBogoDemo(a) {
   const sorted = [...a].sort((x, y) => x - y);

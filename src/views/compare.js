@@ -35,8 +35,7 @@ export function mountCompare(root, [list], { openSearch }) {
     canvases: ids.map((_, index) => $(`#compare-${index}`, root)),
     compact: true,
     onLoad: ({ limited, input }) => {
-      if (limited)
-        toast(`네 정렬이 모두 할 수 있는 크기인 ${number(input.length)}개로 맞췄습니다.`);
+      if (limited) toast(`네 정렬이 모두 가능한 ${number(input.length)}개로 조정`);
     },
     onFrame: ({ player }) => {
       const order = player.engines.map((engine) => engine.size).sort((a, b) => a - b);

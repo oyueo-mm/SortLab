@@ -42,7 +42,7 @@ $('#app').innerHTML = `<a class="skip" href="#screen">본문으로 건너뛰기<
     <nav aria-label="주 메뉴">${NAV.map(([page, label, glyph]) => `<a href="#/${page}" data-nav="${page}">${icon(glyph, 22)}<span>${label}</span></a>`).join('')}</nav>
     <div class="bar-end"><button type="button" class="find" data-open-search aria-label="정렬 찾기">${icon('search', 18)}<span>정렬 찾기</span><kbd>/</kbd></button><button type="button" class="tool" id="theme-toggle"></button></div></header>
   <main id="screen" tabindex="-1"></main>
-  <footer class="foot"><p>SortLab은 MIT 라이선스로 공개한 정렬 알고리즘 도감입니다.</p><p><a href="https://github.com/oyueo-mm/SortLab" rel="noopener">GitHub</a><a href="https://github.com/oyueo-mm/SortLab/blob/main/assets/art/SOURCES.md" rel="noopener">명화 출처</a></p></footer>
+  <footer class="foot"><p>SortLab · 정렬 알고리즘 도감 · MIT 라이선스</p><p><a href="https://github.com/oyueo-mm/SortLab" rel="noopener">GitHub</a><a href="https://github.com/oyueo-mm/SortLab/blob/main/assets/art/SOURCES.md" rel="noopener">명화 출처</a></p></footer>
   ${searchDialogMarkup}<div class="toast" id="toast" role="status" aria-live="polite"></div>`;
 wireSearch();
 
@@ -73,7 +73,7 @@ function show() {
     quiz: '정렬 퀴즈 · SortLab',
   };
   document.title = titles[route.page];
-  if (route.unknown) toast('없는 주소라서 대신 여기를 열었습니다.');
+  if (route.unknown) toast('없는 주소');
 }
 
 function showTheme() {

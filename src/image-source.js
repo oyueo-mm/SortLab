@@ -24,18 +24,18 @@ export async function choosePicture(theme) {
 
 export async function choosePictureFile(file) {
   if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type))
-    throw new Error('PNG, JPG, WEBP, GIF 파일만 쓸 수 있습니다.');
-  if (file.size > MAX_BYTES) throw new Error('10MB 이하의 이미지를 골라 주세요.');
+    throw new Error('PNG, JPG, WEBP, GIF 파일만 가능');
+  if (file.size > MAX_BYTES) throw new Error('10MB 이하만 가능');
   const mine = ++request;
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode().catch(() => {
-      throw new Error('이미지를 열지 못했습니다. 다른 파일을 골라 주세요.');
+      throw new Error('열 수 없는 파일');
     });
     if (image.naturalWidth * image.naturalHeight > MAX_PIXELS)
-      throw new Error('4,000만 픽셀 이하의 이미지를 골라 주세요.');
+      throw new Error('4,000만 픽셀 이하만 가능');
     if (mine !== request) return false;
     picture.asset = SortImageAsset.fromImage(image, file.name.slice(0, 50));
     prefs.imageTheme = 'upload';

@@ -1,6 +1,6 @@
 import { algorithmById } from '../algorithms.js';
 import { algorithmDescriptions } from '../descriptions.js';
-import { $, $$, escapeHtml, number, prefersStill, sentence } from '../dom.js';
+import { $, $$, escapeHtml, number, prefersStill } from '../dom.js';
 import { SortEngine } from '../engine.js';
 import { FAMILIES, parodies, reading, standard } from '../families.js';
 import { generateData } from '../data.js';
@@ -32,28 +32,28 @@ const SITUATIONS = [
     pattern: 'nearly',
     ids: ['insertion', 'timsort', 'naturalMerge'],
     rival: 'heap',
-    why: '이미 놓인 순서를 이용하는 정렬은 할 일이 거의 없습니다.',
+    why: '어긋난 몇 개만 옮기면 끝',
   },
   {
     question: '같은 값이 많다',
     pattern: 'duplicates',
     ids: ['counting', 'threeWayQuick', 'merge'],
     rival: 'selection',
-    why: '같은 값을 한 묶음으로 다루면 다시 볼 필요가 없습니다.',
+    why: '같은 값은 한 묶음으로 처리',
   },
   {
     question: '거꾸로 놓여 있다',
     pattern: 'descending',
     ids: ['timsort', 'merge', 'heap'],
     rival: 'bubble',
-    why: '팀 정렬은 거꾸로 선 줄을 알아보고 통째로 뒤집습니다.',
+    why: '팀 정렬은 통째로 한 번 뒤집기',
   },
   {
     question: '완전히 뒤섞여 있다',
     pattern: 'random',
     ids: ['radixLsd', 'quickHoare', 'merge'],
     rival: 'bubble',
-    why: '나누어 풀거나, 아예 비교하지 않으면 단계가 크게 줄어듭니다.',
+    why: '나눠서 풀거나, 아예 비교하지 않거나',
   },
 ];
 const SITUATION_LENGTH = 100;
@@ -64,7 +64,7 @@ const markup = () => `
 <section class="opening">
   <div class="stage" id="stage">
     <h1 tabindex="-1">뒤죽박죽이 가지런해지는<br />${reading.length}가지 방법</h1>
-    <canvas id="stage-canvas" tabindex="0" role="img" aria-label="막대 ${STAGE_LENGTH}개. 끌어서 직접 정렬할 수 있습니다. 키보드로는 화살표로 고르고 스페이스로 들었다 놓습니다."></canvas>
+    <canvas id="stage-canvas" tabindex="0" role="img" aria-label="막대 ${STAGE_LENGTH}개. 끌어서 직접 정렬. 키보드는 화살표로 고르고 스페이스로 들기와 놓기"></canvas>
     <p class="sr-only" id="stage-says" role="status"></p>
     <div class="stage-foot"><p class="stage-line" id="stage-line"></p>
       <div class="stage-tools"><button type="button" class="button" id="stage-hand">${icon('hand', 20)}<span>내가 정렬하기</span></button><button type="button" class="tool" id="stage-pause" aria-label="멈추기">${icon('pause', 20)}</button></div></div>
@@ -75,7 +75,7 @@ const markup = () => `
 
 <section class="band" aria-labelledby="path-title">
   <h2 id="path-title">처음이라면 이 순서로</h2>
-  <ol class="path">${PATH.map((id) => `<li><a class="step-card" href="#/sort/${id}"><canvas data-motion="${id}" aria-hidden="true"></canvas><b>${short(id)}</b><span>${escapeHtml(sentence(algorithmDescriptions[id].summary))}</span></a></li>`).join('')}</ol>
+  <ol class="path">${PATH.map((id) => `<li><a class="step-card" href="#/sort/${id}"><canvas data-motion="${id}" aria-hidden="true"></canvas><b>${short(id)}</b><span>${escapeHtml(algorithmDescriptions[id].summary)}</span></a></li>`).join('')}</ol>
 </section>
 
 <section class="band" aria-labelledby="race-title">
@@ -96,14 +96,14 @@ const markup = () => `
 </section>
 
 <section class="band closing">
-  <a class="door" href="#/quiz"><canvas data-motion="cocktail" aria-hidden="true"></canvas><b>퀴즈 풀기 ${icon('arrow', 20)}</b><span>움직임만 보고 어떤 정렬인지 맞혀 보세요.</span></a>
-  <a class="door" href="#/atlas/parody"><canvas data-motion="stalin" aria-hidden="true"></canvas><b>패러디·실험 ${icon('arrow', 20)}</b><span>말 안 듣는 값을 지워 버리는 스탈린 정렬 등 ${parodies.length}가지.</span></a>
+  <a class="door" href="#/quiz"><canvas data-motion="cocktail" aria-hidden="true"></canvas><b>퀴즈 풀기 ${icon('arrow', 20)}</b><span>오늘의 문제, 목숨 세 개로 버티기</span></a>
+  <a class="door" href="#/atlas/parody"><canvas data-motion="stalin" aria-hidden="true"></canvas><b>패러디·실험 ${icon('arrow', 20)}</b><span>줄을 안 맞추면 지워 버리는 스탈린 정렬 등 ${parodies.length}가지</span></a>
 </section>`;
 
 /** A value set as a small tile in its own colour, so words and bars match up. */
 const lit = (text, values) => {
   const max = Math.max(...values.map(Math.abs));
-  return escapeHtml(text).replace(/\d+(?=[가-힣]*)/, (n) =>
+  return escapeHtml(text).replace(/\d+(?![\d번단])/g, (n) =>
     Number(n) <= max
       ? `<i style="--value:${colorForValue(Number(n), 1, max, prefs.palette)}"></i>${n}`
       : n,
@@ -154,9 +154,9 @@ export function mountHome(root) {
       $('#stage', root).classList.add('by-hand');
       $('#stage-hand span', root).textContent = '다시 섞기';
       for (const pick of $$('[data-pick]', root)) pick.setAttribute('aria-pressed', 'false');
-      say('막대를 끌어 낮은 것부터 놓아 보세요.');
+      say('막대를 끌어 낮은 것부터');
     },
-    onMove: (moves) => say(`${moves}번 옮겼습니다.`),
+    onMove: (moves) => say(`${moves}번 이동`),
     onDone: (moves, best) => {
       const rival = new SortEngine('bubble', input);
       rival.record();
@@ -164,9 +164,9 @@ export function mountHome(root) {
       for (let at = 0; at < rival.size; at++) swaps += rival.eventAt(at).t === 's';
       const praise =
         moves <= best
-          ? `<b>${moves}번 만에 끝!</b> 이보다 적게 옮길 수는 없습니다.`
-          : `<b>${moves}번 만에 끝!</b> 가장 적게는 ${best}번이면 됩니다.`;
-      say(`${praise} 버블 정렬은 ${number(swaps)}번 자리를 바꿉니다.`);
+          ? `<b>${moves}번 만에 끝!</b> 더 줄일 수 없는 최소 기록`
+          : `<b>${moves}번 만에 끝!</b> 최소 기록은 ${best}번`;
+      say(`${praise}, 버블 정렬은 교환 ${number(swaps)}번`);
       announce(root, line.textContent);
     },
   });
@@ -287,9 +287,8 @@ export function mountHome(root) {
         });
         const { algorithm } = engine;
         const text = engine.completed
-          ? `${engine.size}단계 만에 끝났습니다`
-          : describeEvent(engine.highlight, algorithm, engine.values) ||
-            '같은 막대 열두 개로 시작합니다';
+          ? `${engine.size}단계 만에 끝`
+          : describeEvent(engine.highlight, algorithm, engine.values) || '막대 열두 개로 출발';
         say(`<b>${short(picked)}</b> ${lit(text, input)}`);
         if (engine.completed && !paused && !prefersStill() && now - engine.finishedAt > HOLD_MS)
           show(PICKS[(PICKS.indexOf(picked) + 1) % PICKS.length]);

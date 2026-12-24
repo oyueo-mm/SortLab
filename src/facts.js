@@ -2,7 +2,7 @@
 export function growthInWords(complexity) {
   if (!complexity) return '';
   if (/~|,/.test(complexity)) return '';
-  if (/!|초다항|∞|\^n|무한/.test(complexity)) return '조금만 커져도 끝나지 않습니다';
+  if (/!|초다항|∞|\^n|무한/.test(complexity)) return '조금만 커져도 끝이 안 보임';
   if (/n² log/.test(complexity)) return '값이 2배면 일은 4배 넘게';
   if (/n²|n\^2(?!\.)/.test(complexity)) return '값이 2배면 일은 4배';
   if (/n\^2\.71/.test(complexity)) return '값이 2배면 일은 6배 넘게';

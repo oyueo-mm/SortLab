@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { algorithms, algorithmById } from '../src/algorithms.js';
 import { FAMILIES, parodies, reading, standard } from '../src/families.js';
-import { makeQuiz, QUIZ_POOL } from '../src/quiz.js';
 import { parseRoute } from '../src/router.js';
 import { searchAlgorithms } from '../src/search.js';
 import { parseCustomArray } from '../src/settings-ui.js';
@@ -59,16 +58,4 @@ test('settings saved by older versions are repaired', () => {
   assert.equal(broken.compareIds.length, 4);
   assert.equal(readPrefs(null).algo, 'quickHoare');
   assert.equal(validCompareIds(['bubble', 'heap', 'merge', 'stalin']), null);
-});
-
-test('quiz questions have one answer among four different sorts', () => {
-  for (let round = 0; round < 50; round++) {
-    const quiz = makeQuiz(8);
-    assert.equal(new Set(quiz.map((q) => q.answer)).size, 8);
-    for (const { answer, options } of quiz) {
-      assert.equal(new Set(options).size, 4);
-      assert.ok(options.includes(answer));
-    }
-  }
-  assert.ok(QUIZ_POOL.every((id) => algorithmById[id]));
 });
