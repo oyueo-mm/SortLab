@@ -38,7 +38,7 @@ test('settings show seven thumbnail buttons, source attribution, legacy examples
     palette: 'rainbow',
   };
   const html = settingsMarkup(state, patterns, [100, 500], ART_BY_ID.greatwave.name);
-  assert.equal((html.match(/class="art-preset /g) || []).length, 7);
+  assert.equal((html.match(/class="art-preset"/g) || []).length, 7);
   for (const id of ART_PRESETS.map((a) => a.id)) {
     assert.ok(html.includes('data-value="' + id + '"'), id);
     assert.ok(html.includes('assets/art/' + id + '.webp'), id);

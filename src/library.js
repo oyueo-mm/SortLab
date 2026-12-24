@@ -1,3 +1,4 @@
+import { matchScore } from './search.js';
 export const CATALOG_CATEGORIES = [
   '기초·교환',
   '삽입·간격',
@@ -166,15 +167,10 @@ export function filterLibraryAlgorithms(
   collection = 'standard',
   sortMode = 'learning',
 ) {
-  const q = String(query).toLowerCase().trim();
-  return sortLibraryAlgorithms(
-    algorithmsInCollection(algorithms, collection).filter(
-      (a) =>
-        (category === '전체' || category === a.category) &&
-        `${a.name} ${a.en} ${a.category}`.toLowerCase().includes(q),
-    ),
-    sortMode,
+  const items = algorithmsInCollection(algorithms, collection).filter(
+    (a) => (category === '전체' || category === a.category) && matchScore(a, query) > 0,
   );
+  return sortLibraryAlgorithms(items, sortMode);
 }
 export function advanceLibraryCard(engine, accumulator, dt, speed = LIBRARY_DEFAULT_SPEED) {
   if (engine.completed) return 0;

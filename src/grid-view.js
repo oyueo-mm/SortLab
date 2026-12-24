@@ -1,4 +1,5 @@
 import { colorForValue } from './palette.js';
+import { theme } from './theme.js';
 export function gridShapeFor(n) {
   if (!Number.isInteger(n) || n <= 0) return { rows: 1, cols: 1 };
   let rows = Math.floor(Math.sqrt(n));
@@ -42,7 +43,7 @@ export class GridSortView {
     const ctx = this.ctx,
       w = this.width,
       h = this.height;
-    ctx.fillStyle = this.compact ? '#f5f7fb' : '#ffffff';
+    ctx.fillStyle = theme.sheet;
     ctx.fillRect(0, 0, w, h);
     if (!values.length) return;
     this.lastValues = values;
@@ -58,7 +59,7 @@ export class GridSortView {
       max = Math.max(...values, 1),
       min = Math.min(...values),
       gap = side >= 7 ? 1.5 : side >= 3 ? 0.65 : 0;
-    ctx.fillStyle = this.compact ? '#ebeff6' : '#f4f7fb';
+    ctx.fillStyle = theme.sheet;
     ctx.fillRect(x0 - 2, y0 - 2, dw + 4, dh + 4);
     const fraction = completed ? Math.min(1, Math.max(0, (now - finishedAt) / 650)) : 0;
     for (let i = 0; i < values.length; i++) {
@@ -69,7 +70,7 @@ export class GridSortView {
       ctx.fillStyle = colorForValue(values[i], min, max, this.palette);
       ctx.fillRect(x + gap / 2, y + gap / 2, Math.max(0.5, side - gap), Math.max(0.5, side - gap));
       if (!completed && (highlight?.i === i || highlight?.j === i)) {
-        ctx.strokeStyle = highlight.t === 's' || highlight.t === 'w' ? '#2563eb' : '#f59e0b';
+        ctx.strokeStyle = theme.ink;
         ctx.lineWidth = side > 9 ? 2 : 1;
         ctx.strokeRect(
           x + gap / 2 + 0.5,
@@ -84,8 +85,8 @@ export class GridSortView {
       }
     }
     if (!this.compact && rows > 1 && side > 8) {
-      ctx.fillStyle = '#93a0b2';
-      ctx.font = '10px sans-serif';
+      ctx.fillStyle = theme.mute;
+      ctx.font = '12px sans-serif';
       for (let r = 0; r < rows; r++)
         ctx.fillText(r % 2 ? '←' : '→', Math.max(2, x0 - 17), y0 + (r + 0.65) * side);
     }

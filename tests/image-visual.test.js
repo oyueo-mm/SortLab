@@ -140,8 +140,8 @@ test('settings expose only two image restoration modes, artwork uploads and orig
     'data-action="image-mode"',
     'data-action="image-count"',
     'image-upload',
-    'image-source-preview',
-    '사진은 기기에서만 처리',
+    'image-source-name',
+    '사진은 이 기기에서만 처리',
     'data-action="pattern"',
   ])
     assert.ok(image.includes(name), name);

@@ -1,3 +1,4 @@
+import { theme } from './theme.js';
 import { generateData } from './data.js';
 import { ART_PRESETS, ART_BY_ID } from './art-presets.js';
 export const IMAGE_MODES = Object.freeze({ strips: '세로 조각', tiles: '타일' });
@@ -373,7 +374,7 @@ export class ImageSortView {
       frame = imageFrameRect(w, h, this.asset.canvas.width, this.asset.canvas.height, this.compact),
       { x, y, width: drawW, height: drawH } = frame;
     this.frame = frame;
-    ctx.fillStyle = this.compact ? '#f5f7fb' : '#f8faff';
+    ctx.fillStyle = theme.sheet;
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.beginPath();
@@ -470,7 +471,7 @@ export class ImageSortView {
       ctx.fillRect(x, y, drawW * sweep, drawH);
     }
     ctx.restore();
-    ctx.strokeStyle = completed ? '#31ad8f' : 'rgba(114,137,166,.25)';
+    ctx.strokeStyle = completed ? theme.ink : 'rgba(23,21,31,.16)';
     ctx.lineWidth = completed ? 2 : 1;
     ctx.strokeRect(x + 0.5, y + 0.5, drawW - 1, drawH - 1);
   }

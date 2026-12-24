@@ -1,11 +1,272 @@
+/*
+ * Drives the real site in headless Chrome over the DevTools protocol, with no
+ * packages. Set CHROME_BIN when the browser is not on PATH.
+ */
 import { strict as assert } from 'node:assert';
-import { createServer } from 'node:http';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve, extname, sep } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-const root=process.cwd(),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};const server=createServer(async(req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+sep))throw new Error('invalid path');const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'});res.end(bytes);}catch{res.writeHead(404);res.end('not found');}});const browserBin=['google-chrome-stable','google-chrome','chromium','chromium-browser'].find(p=>spawnSync('which',[p]).status===0);assert.ok(browserBin,'A headless Chrome or Chromium browser must be available.');const profile=await mkdtemp(join(tmpdir(),'sortlab-ui-'));let browser,ws;let port=0;const errors=[];
-function check(condition,message){assert.ok(condition,message);process.stdout.write('PASS '+message+'\n');}
-async function waitUntil(fn,timeout=12000){const start=Date.now();while(Date.now()-start<timeout){try{if(await fn())return;}catch{}await sleep(120);}throw new Error('Browser smoke timeout');}
-try{await new Promise(r=>server.listen(0,'127.0.0.1',r));port=server.address().port;browser=spawn(browserBin,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-allow-origins=*','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});let targets,debugPort=0;await waitUntil(async()=>{let portText;try{portText=await readFile(join(profile,'DevToolsActivePort'),'utf8');}catch{return false;}debugPort=Number(portText.split(/\r?\n/)[0]);if(!debugPort)return false;const res=await fetch('http://127.0.0.1:'+debugPort+'/json');if(!res.ok)return false;targets=await res.json();return targets.some(x=>x.type==='page');},45000);const target=targets.find(x=>x.type==='page');ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});const pending=new Map();let id=1;ws.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails?.text||JSON.stringify(msg.params));if(!msg.id||!pending.has(msg.id))return;const request=pending.get(msg.id);pending.delete(msg.id);if(msg.error)request.reject(new Error(msg.error.message));else request.resolve(msg.result);});function cmd(method,params={}){return new Promise((resolve,reject)=>{const key=id++;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));});}async function evaluate(expression){const result=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text+' '+(result.exceptionDetails.exception?.description||''));return result.result?.value;}async function click(selector){const value=await evaluate('(()=>{const b=document.querySelector('+JSON.stringify(selector)+');if(!b)return false;b.click();return true;})()');check(value,'Clickable '+selector);}async function present(selector){return evaluate('!!document.querySelector('+JSON.stringify(selector)+')');}await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Page.navigate',{url:'http://127.0.0.1:'+port+'/'});await waitUntil(()=>present('.home-screen'));check(await present('.home-screen'),'home page loads');await click('[data-action="nav"][data-page="visual"]');check(await present('#main-canvas'),'visualization canvas loads');await click('[data-action="settings"]');check(await present('[data-action="style"][data-value="image"]'),'image style is available');await click('[data-action="style"][data-value="image"]');check(await present('[data-action="image-mode"][data-value="strips"]'),'image sorting settings appear');check(await evaluate('document.querySelectorAll(".art-preset").length===7'),'seven locally bundled masterpiece choices appear');await waitUntil(()=>evaluate('document.querySelector(".image-source-name")?.textContent==="큰 파도"'));check(await evaluate('document.querySelector(".art-preset.active")?.dataset.value==="greatwave"'),'Great Wave becomes the default artwork for strips');check(await evaluate('document.querySelector(".art-credit")?.href.includes("commons.wikimedia.org")'),'source and license attribution are displayed');await sleep(300);check(await evaluate('document.querySelector("#main-canvas").width>0'),'sample image strips render');check(await present('[data-action="image-count"][data-value="1024"]'),'high-density 1024-strip option is available');check(await present('[data-action="image-count"][data-value="2048"]'),'ultra-fine 2048-strip option is available');await click('[data-action="image-count"][data-value="2048"]');await sleep(240);check(await evaluate('Array.from(document.querySelectorAll("[data-action=image-count]")).some(b=>b.dataset.value==="2048"&&b.classList.contains("active"))'),'2048-strip preference can be selected');const borderTest=await evaluate('(()=>{const canvas=document.querySelector("#main-canvas"),readout=document.querySelector("#hover-readout"),r=canvas.getBoundingClientRect();const probe=(x,y)=>{canvas.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,clientX:x,clientY:y,pointerId:1}));return readout.classList.contains("visible")};return {left:probe(r.left+3,r.top+r.height/2),right:probe(r.right-3,r.top+r.height/2),top:probe(r.left+r.width/2,r.top+2),middle:probe(r.left+r.width/2,r.top+r.height/2)};})()');check(!borderTest.left&&!borderTest.right&&!borderTest.top&&borderTest.middle,'empty canvas padding is not a sortable image fragment or hover cell');await click('[data-action="image-mode"][data-value="tiles"]');await waitUntil(()=>evaluate('document.querySelector(".image-source-name")?.textContent==="모나리자"'));check(await evaluate('document.querySelector(".art-preset.active")?.dataset.value==="monalisa"'),'Mona Lisa becomes tile sorting default');check(await present('[data-action="image-count"][data-value="64"]'),'tile mode has selectable grid sizes');check(await present('[data-action="image-count"][data-value="1024"]'),'32x32 tile option is available');check(await present('[data-action="image-count"][data-value="4096"]'),'64x64 tile option is available');await click('[data-action="image-count"][data-value="1024"]');check(await evaluate('Array.from(document.querySelectorAll("[data-action=image-count]")).some(b=>b.dataset.value==="1024"&&b.classList.contains("active"))'),'32x32 tiles can be selected');check(await evaluate('document.querySelectorAll("[data-action=image-mode]").length===2'),'only strip and tile restoration modes are available');check(!await present('[data-action="image-mode"][data-value="pixels"]'),'color-based pixel mode is removed');check(!await present('[data-action="image-metric"]'),'hue and brightness sorting controls are removed');check(await present('[data-action="image-count"][data-value="16384"]'),'128x128 restoration tiles are available');await click('[data-action="image-count"][data-value="16384"]');await sleep(500);check(await evaluate('Array.from(document.querySelectorAll("[data-action=image-count]")).some(b=>b.dataset.value==="16384"&&b.classList.contains("active"))'),'128x128 tile restoration can be selected');check(await evaluate('document.querySelector("#main-canvas").width>0'),'128x128 tile raster renders without an exception');await click('[data-action="image-theme"][data-value="grandejatte"]');await waitUntil(()=>evaluate('document.querySelector(".image-source-name")?.textContent==="그랑드자트섬"'));check(true,'a different downloaded masterpiece loads and updates the image source');const uploaded=await evaluate('(async()=>{const c=document.createElement("canvas");c.width=12;c.height=12;const x=c.getContext("2d");x.fillStyle="#32acde";x.fillRect(0,0,12,12);const blob=await new Promise(r=>c.toBlob(r,"image/png"));const file=new File([blob],"test.png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector("#image-upload");Object.defineProperty(input,"files",{value:dt.files,configurable:true});input.dispatchEvent(new Event("change",{bubbles:true}));return true;})()');check(uploaded,'upload event dispatched');await waitUntil(()=>evaluate('document.querySelector(".image-source-name")?.textContent==="test.png"'));check(true,'local image upload is rendered');await click('[data-action="settings"]');await click('[data-action="nav"][data-page="compare"]');check(await evaluate('document.querySelectorAll(".compare-grid canvas").length===4'),'four comparison canvases load');await sleep(300);const same=await evaluate('(()=>{const cs=Array.from(document.querySelectorAll(".compare-grid canvas"));const hashes=cs.map(c=>c.dataset.initialKeyHash),renders=cs.map(c=>c.toDataURL("image/png"));return {data:hashes.length===4&&hashes.every(h=>h&&h===hashes[0]),top:renders[0]===renders[1],bottom:renders[2]===renders[3],differentHeights:Math.abs(cs[0].height-cs[2].height)<=1};})()');check(same.data,'all four sorting engines use the identical source-key array');check(same.top&&same.bottom&&same.differentHeights,'images render identically at matching canvas dimensions');await click('[data-action="picker-compare"][data-index="0"]');await sleep(150);const layout=await evaluate('(()=>{const tabs=document.querySelector(".picker-tabs"),items=document.querySelector(".picker-items"),a=tabs.getBoundingClientRect(),b=items.getBoundingClientRect();return {noOverlap:a.bottom<=b.top+2,hiddenScrollbar:getComputedStyle(tabs).scrollbarWidth==="none",english:!!document.querySelector(".picker-item-name span")?.textContent?.length,scrollable:tabs.scrollWidth>tabs.clientWidth};})()');check(layout.noOverlap,'picker tabs do not overlap the results');check(layout.hiddenScrollbar,'category rail hides the horizontal scrollbar');check(layout.english,'picker shows English below Korean');check(layout.scrollable,'category rail supports horizontal overflow');await click('[data-action="picker-scroll"].picker-scroll-right');await click('[data-action="picker-category"][data-value="퀵·분할"]');check(await evaluate('document.querySelectorAll(".picker-item").length>1'),'picker category filtering works');await click('.picker-item');check(await evaluate('document.querySelectorAll(".compare-select .algo-en").length===4'),'comparison headings include English translations');await click('[data-action="play"]');await sleep(250);check(await evaluate('Array.from(document.querySelectorAll(".compare-grid canvas")).every(c=>c.width>0&&c.height>0)'),'four canvases remain drawable during playback');await click('[data-action="nav"][data-page="library"]');check(await evaluate('document.querySelectorAll(".gallery-chapter").length===9'),'library has nine visually separated algorithm families');check(await evaluate('document.querySelectorAll(".gallery-chapter .gallery-card").length===93'),'93 standard sorting cards are retained');check(await evaluate('Array.from(document.querySelectorAll(".gallery-chapter-head")).every(h=>h.querySelector("h2")&&h.querySelector(".gallery-chapter-rule"))'),'every family has a title and a subtle separator');check(await evaluate('!document.querySelector(".gallery-card .gallery-detail-explain,.gallery-card .guide-steps")'),'gallery cards remain free of explanations');await click('[data-action="library-select"][data-id="quickHoare"]');check(await present('.gallery-detail-modal'),'gallery animation modal remains functional');check(await present('[data-action="library-guide"]'),'detail modal links to separate guide');check(await evaluate('!document.querySelector(".gallery-detail-modal .gallery-detail-explain")'),'standard gallery detail does not duplicate theory');await click('[data-action="library-guide"]');check(await present('.guide-screen'),'sidebar guide page opened from gallery');check(await evaluate('document.querySelectorAll(".guide-index-chapter").length===9'),'guide index has nine families');check(await evaluate('document.querySelectorAll("[data-action=guide-select]").length===93'),'guide index covers 93 normal sorts');check(await evaluate('document.querySelector(".guide-article-heading h2")?.textContent.includes("Hoare")'),'guide deep link preserves selected algorithm');check(await evaluate('document.querySelectorAll(".guide-steps li").length===3'),'guide has three implementation-specific steps');check(await evaluate('document.querySelector("#guide-canvas")?.width>0'),'guide includes live sorting canvas');check(await present('[data-action="guide-step"]'),'guide exposes step-by-step animation controls');await click('[data-action="guide-play"]');await click('[data-action="guide-step"]');await click('[data-action="guide-back"]');await click('[data-action="guide-reset"]');check(await present('.guide-demo-canvas'),'guide playback and stepping controls function');await click('.guide-related button');check(await evaluate('!document.querySelector(".guide-article-heading h2")?.textContent.includes("Hoare")'),'related algorithm link changes article without leaving guide');check(await evaluate('document.querySelectorAll(".guide-index-item.active").length===1'),'left guide index highlights current algorithm');const searchWorked=await evaluate('(()=>{const input=document.querySelector("#guide-query");input.value="Hoare";input.dispatchEvent(new Event("input",{bubbles:true}));return document.querySelectorAll(".guide-index-item").length===1;})()');check(searchWorked,'guide search filters Korean and English titles');const clearWorked=await evaluate('(()=>{const input=document.querySelector("#guide-query");input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));return document.querySelectorAll(".guide-index-item").length===93;})()');check(clearWorked,'guide search clears without losing entries');await click('[data-action="guide-visual"]');check(await present('#main-canvas'),'guide returns to visualizer with selected algorithm');await click('[data-action="details"]');check(await present('.guide-screen'),'visualizer information button opens guide');await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(300);const mobile=await evaluate('(()=>{const page=document.querySelector(".guide-screen").getBoundingClientRect(),article=document.querySelector(".guide-article").getBoundingClientRect();return page.width>0&&article.width>0&&article.right<=window.innerWidth+3&&!!document.querySelector(".guide-search");})()');check(mobile,'guide reflows within a mobile viewport');await cmd('Emulation.clearDeviceMetricsOverride');await click('[data-action="nav"][data-page="library"]');check(await evaluate('document.querySelectorAll(".gallery-chapter .gallery-card").length===93'),'updated gallery displays all 93 genuine algorithms');await click('[data-action="library-select"][data-id="smoothStyle"]');check(await evaluate('document.querySelector(".gallery-detail-head")?.textContent.includes("스무스 정렬")'),'genuine Smoothsort is available in the improved gallery');await click('[data-action="library-guide"]');check(await evaluate('document.querySelector(".guide-article-heading")?.textContent.includes("Leonardo")'),'updated Smoothsort guide identifies Leonardo heaps');await click('[data-action="nav"][data-page="experiment"]');check(await evaluate('document.querySelectorAll(".gallery-card").length===14'),'experimental gallery contains all 14 separate entries');for(const name of ['bogobogo','sillySort','burntPancake'])check(await present('[data-action="library-select"][data-id="'+name+'"]'),'new experimental sort '+name+' appears in gallery');await click('[data-action="library-select"][data-id="burntPancake"]');check(await evaluate('document.querySelector(".experiment-warning")?.textContent.includes("뒷면")'),'burnt pancake detail explains front/back bar color');check(await evaluate('document.querySelector("#gallery-detail-canvas")?.width>0'),'burnt pancake preview canvas initializes');await click('[data-action="library-close"]:not(.overlay)');check(await evaluate('!document.querySelector(".gallery-detail-modal")'),'experimental dialog closes normally');await click('[data-action="nav"][data-page="library"]');check(await present('[data-action="library-select"][data-id="shearSort"]'),'grid-based Shear Sort is listed in the library');await click('[data-action="library-select"][data-id="shearSort"]');check(await evaluate('document.querySelector("#gallery-detail-canvas")?.dataset.viewType==="grid"'),'Shear Sort gallery uses a 2D grid renderer');await click('[data-action="library-guide"]');check(await evaluate('document.querySelector("#guide-canvas")?.dataset.viewType==="grid"'),'Shear Sort explanation also uses a 2D grid');await click('[data-action="guide-visual"]');await click('[data-action="settings"]');await click('[data-action="style"][data-value="bars"]');check(await evaluate('document.querySelector("#main-canvas")?.dataset.viewType==="grid"'),'full Shear visualizer renders in grid mode');await evaluate('localStorage.setItem("sortlab:prefs",JSON.stringify({style:"image",imageMode:"pixels",imageCount:16384,imageMetric:"hue",imageTheme:"starrynight",algo:"quickHoare"}))');await cmd('Page.reload');await waitUntil(()=>present('.home-screen'));await click('[data-action="nav"][data-page="visual"]');await click('[data-action="settings"]');check(await evaluate('document.querySelector("[data-action=image-mode][data-value=tiles]")?.classList.contains("active")'),'previously saved pixel mode automatically migrates to tile restoration');check(await evaluate('Array.from(document.querySelectorAll("[data-action=image-count]")).some(b=>b.dataset.value==="16384"&&b.classList.contains("active"))'),'old 128x128 preference survives migration to tiles');check(!await present('[data-action="image-mode"][data-value="pixels"]'),'legacy settings never revive deleted pixel mode');check(errors.length===0,'no uncaught browser JavaScript exceptions');process.stdout.write('ALL BROWSER SMOKE TESTS PASSED\n');}finally{try{ws?.close();}catch{}try{browser?.kill('SIGKILL');}catch{}await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true}).catch(()=>{});}
+
+const ROOT = process.cwd();
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
+const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
+
+const chrome =
+  process.env.CHROME_BIN ||
+  ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser'].find(
+    (name) => spawnSync('which', [name]).status === 0,
+  );
+assert.ok(chrome, 'A headless Chrome or Chromium browser must be available.');
+
+const server = createServer(async (request, response) => {
+  const { pathname } = new URL(request.url, 'http://localhost');
+  const file = resolve(ROOT, `.${pathname === '/' ? '/index.html' : decodeURIComponent(pathname)}`);
+  try {
+    assert.ok(file.startsWith(ROOT + sep));
+    const body = await readFile(file);
+    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
+    response.end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+const profile = await mkdtemp(join(tmpdir(), 'sortlab-'));
+const problems = [];
+let browser;
+let socket;
+
+async function until(what, probe, timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const found = await probe();
+    if (found) return found;
+    await sleep(60);
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+/** Opens one page and returns a function that sends protocol commands to it. */
+async function connect() {
+  browser = spawn(
+    chrome,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--no-first-run',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
+  const port = await until(
+    'Chrome',
+    () =>
+      readFile(join(profile, 'DevToolsActivePort'), 'utf8').then(
+        (text) => text.split('\n')[0],
+        () => '',
+      ),
+    45000,
+  );
+  const page = await until('a page', async () => {
+    const targets = await fetch(`http://127.0.0.1:${port}/json`).then(
+      (r) => r.json(),
+      () => [],
+    );
+    return targets.find((target) => target.type === 'page');
+  });
+  socket = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((done, fail) => {
+    socket.onopen = done;
+    socket.onerror = fail;
+  });
+  const waiting = new Map();
+  let id = 0;
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.method === 'Runtime.exceptionThrown')
+      problems.push(message.params.exceptionDetails.exception?.description || 'exception');
+    if (message.method === 'Network.responseReceived' && message.params.response.status >= 400)
+      problems.push(`${message.params.response.status} ${message.params.response.url}`);
+    const reply = waiting.get(message.id);
+    if (!reply) return;
+    waiting.delete(message.id);
+    if (message.error) reply.fail(new Error(message.error.message));
+    else reply.done(message.result);
+  };
+  return (method, params = {}) =>
+    new Promise((done, fail) => {
+      waiting.set(++id, { done, fail });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+}
+
+try {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const site = `http://127.0.0.1:${server.address().port}/`;
+  const send = await connect();
+  for (const domain of ['Page', 'Runtime', 'Network']) await send(`${domain}.enable`);
+
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || expression);
+    return result.value;
+  };
+  const text = (selector) =>
+    run(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`);
+  const count = (selector) => run(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  const click = (selector) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const key = async (name, code = name) => {
+    const press = { key: name, code, ...(name === ' ' ? { text: ' ' } : {}) };
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...press });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...press });
+  };
+  const open = async (hash, ready) => {
+    await run(`location.hash = ${JSON.stringify(hash)}`);
+    await until(`${hash} to show ${ready}`, () => count(ready));
+  };
+  const step = async () => Number((await text('#step-now')).replaceAll(',', ''));
+  const stage = () => run(`document.querySelector('#main-canvas').toDataURL()`);
+  const checks = [];
+  const check = (name, body) => checks.push([name, body]);
+
+  check('home draws a weave and links every family', async () => {
+    assert.match(await text('h1'), /무늬가 다르다/);
+    assert.equal(await count('.family'), 9);
+  });
+
+  check('atlas lists all sorts and filters them', async () => {
+    await open('#/atlas', '.card');
+    assert.equal(await count('.card'), 107);
+    await run(
+      `{const i=document.querySelector('.atlas-tools input');i.value='ㅂㅂ';i.dispatchEvent(new Event('input',{bubbles:true}))}`,
+    );
+    await until('the filter', async () => (await count('.card')) < 10);
+    assert.match(await text('.card'), /버블/);
+  });
+
+  check('simulator plays, steps back, jumps to the end and starts over', async () => {
+    await open('#/sort/quickHoare', '#main-canvas');
+    await until('the recording', () => count('.timeline.ready'));
+    const before = await stage();
+    await key(' ', 'Space');
+    await until('playback', async () => (await step()) > 20);
+    await key(' ', 'Space');
+    const paused = await step();
+    await key('ArrowLeft');
+    await until('one step back', async () => (await step()) === paused - 1);
+    assert.notEqual(await stage(), before);
+    await key('End');
+    await until('the result', () => run(`!document.querySelector('#result').hidden`));
+    assert.match(await text('#result'), /정렬 끝/);
+    await key('Home');
+    await until('the start', async () => (await step()) === 0);
+  });
+
+  check('a typed array lives in the address', async () => {
+    await open('#/sort/merge/5-3-8-1', '#main-canvas');
+    await until('four bars', async () => (await text('.step-count')).length > 3);
+    await key('End');
+    await until('the end', () => run(`!document.querySelector('#result').hidden`));
+    assert.equal(await run('location.hash'), '#/sort/merge/5-3-8-1');
+  });
+
+  check('pictures are cut up and drawn', async () => {
+    await open('#/sort/heap', '#main-canvas');
+    const bars = await stage();
+    await click('[data-action="style"][data-value="image"]');
+    await until(
+      'the picture',
+      async () => (await count('.art-preset')) === 7 && (await stage()) !== bars,
+    );
+    await click('[data-action="style"][data-value="bars"]');
+  });
+
+  check('growth is measured on the entry', async () => {
+    await open('#/sort/merge', '#main-canvas');
+    await until('the chart', () => count('svg.growth'), 20000);
+    assert.equal(await count('.pattern-row canvas'), 7);
+  });
+
+  check('four sorts race and get places', async () => {
+    await open('#/compare/bubble,merge,heap,shell', '#compare-3');
+    await until('the recording', () => count('.timeline.ready'));
+    await key('End');
+    await until('places', async () => /위/.test(await text('#place-0')));
+    assert.match(await text('#place-0'), /4위/);
+  });
+
+  check('a quiz can be finished with the keyboard', async () => {
+    await open('#/quiz', '.quiz-options button');
+    for (let round = 0; round < 8; round++) {
+      await key('1');
+      await until('a verdict', () => count('.quiz-options .right'));
+      await run(`document.querySelector('.quiz-verdict button').click()`);
+      await until('the next round', async () => !(await count('.quiz-options .right')));
+    }
+    assert.match(await text('.quiz-end h1'), /8개 중/);
+  });
+
+  check('search opens a sort', async () => {
+    await key('/', 'Slash');
+    await until('the dialog', () => run(`document.querySelector('#search').open`));
+    await send('Input.insertText', { text: 'ㅍㅋㅇㅋ' });
+    await key('Enter');
+    await until('pancake', async () => (await run('location.hash')).includes('pancake'));
+  });
+
+  check('dark theme repaints and is remembered', async () => {
+    const paper = () => run('getComputedStyle(document.body).backgroundColor');
+    const light = await paper();
+    await click('#theme-toggle');
+    assert.notEqual(await paper(), light);
+    await send('Page.reload');
+    await until('the page', () => count('h1').catch(() => 0));
+    assert.notEqual(await paper(), light);
+  });
+
+  check('no page is wider than a phone', async () => {
+    await send('Emulation.setDeviceMetricsOverride', PHONE);
+    for (const hash of ['#/', '#/atlas', '#/sort/timsort', '#/compare', '#/quiz']) {
+      await open(hash, 'h1');
+      await sleep(200);
+      assert.equal(await run('document.documentElement.scrollWidth'), PHONE.width, hash);
+    }
+  });
+
+  await send('Emulation.setDeviceMetricsOverride', DESKTOP);
+  await send('Page.navigate', { url: site });
+  await until('the first page', () => count('h1').catch(() => 0));
+  for (const [name, body] of checks) {
+    await body();
+    assert.deepEqual(problems, [], name);
+    console.log(`ok  ${name}`);
+  }
+} finally {
+  socket?.close();
+  if (browser) {
+    const closed = new Promise((done) => browser.once('exit', done));
+    browser.kill();
+    await closed;
+  }
+  server.close();
+  await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+}

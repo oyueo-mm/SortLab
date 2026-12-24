@@ -24,7 +24,7 @@ test('Stalin Sort deletes offending values and undo restores exact input', () =>
     e = new SortEngine('stalin', input);
   while (!e.completed) e.stepForward();
   assert.deepEqual(e.values, [1, 4, 6, 7, 7]);
-  assert.ok(e.history.some((x) => x.op.t === 'd'));
+  assert.ok(Array.from({ length: e.size }, (_, k) => e.eventAt(k)).some((op) => op.t === 'd'));
   const events = e.operations;
   for (let i = 0; i < events; i++) e.stepBack();
   assert.deepEqual(e.values, input);
