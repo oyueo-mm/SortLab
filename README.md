@@ -1,51 +1,75 @@
-<p align="center">
-  <a href="https://oyueo-mm.github.io/SortLab/"><img src="docs/readme/weaves.webp" width="100%" alt="버블, 힙, 병합, 팬케이크 정렬이 차례로 서로 다른 색 무늬를 그려 가는 모습" /></a>
-</p>
+<div align="center">
 
-<h1 align="center">정렬마다 무늬가 다르다</h1>
+<h1><a href="https://oyueo-mm.github.io/SortLab/"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/hero-dark-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/readme/hero-light-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/hero-dark-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/hero-light-still.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/hero-dark-m.webp"><source media="(max-width: 600px)" srcset="docs/readme/hero-light-m.webp"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp"><img src="docs/readme/hero-light.webp" alt="SortLab. 뒤죽박죽이 가지런해지는 107가지 방법. 높이가 제각각인 막대 열다섯 개가 서로 자리를 바꾸며 낮은 것부터 높은 것까지 줄을 섭니다" width="100%"></picture></a></h1>
 
-<p align="center">
-  SortLab은 정렬 알고리즘 107가지의 도감이자 시뮬레이터입니다.<br />
-  정렬이 끝날 때까지의 모든 순간을 한 장의 무늬로 펼쳐 보여 줍니다.
-</p>
+정렬 알고리즘이 **어떻게 움직이는지** 보고, 듣고, 직접 만져 보는 도감이자 시뮬레이터입니다.<br>
+설치도 가입도 없이 브라우저에서 바로 열립니다.
 
-<p align="center">
-  <a href="https://oyueo-mm.github.io/SortLab/"><b>SortLab 열기</b></a>
-  &nbsp;·&nbsp; <a href="#도감">도감</a>
-  &nbsp;·&nbsp; <a href="#시뮬레이터">시뮬레이터</a>
-  &nbsp;·&nbsp; <a href="#직접-실행하기">직접 실행하기</a>
-</p>
+<a href="https://oyueo-mm.github.io/SortLab/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-dark.svg"><img src="docs/readme/button-light.svg" alt="바로 해 보기" width="214"></picture></a>
 
-<br />
+</div>
 
-## 무늬 읽는 법
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-race-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-race-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-race-dark.svg"><img src="docs/readme/h-race-light.svg" alt="똑같이 출발해도 끝은 다르다" width="100%"></picture></h2>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/reading-dark.webp" />
-  <img src="docs/readme/reading-light.webp" width="100%" alt="숫자 7, 3, 9, 1, 6, 10, 2, 8, 5, 4가 삽입 정렬을 거쳐 1부터 10까지 차례로 놓이는 과정을 색 띠로 그린 그림" />
-</picture>
+섞인 막대 36개를 네 정렬에 똑같이 주었습니다. 검은 줄이 빨리 멈출수록 일을 적게 한 것입니다. 버블 정렬이 1,000단계를 밟는 동안 병합 정렬은 364단계 만에 끝냅니다.
 
-숫자 열 개를 삽입 정렬로 정렬한 그림입니다. **줄 하나가 자리 하나, 색이 그 자리에 놓인 값, 왼쪽에서 오른쪽이 시간**입니다. 아무 곳이나 세로로 자르면 그 순간의 배열이 나옵니다. 계단이 한 칸씩 내려가는 것은 정렬된 구간이 하나씩 늘어난다는 뜻입니다.
+<a href="https://oyueo-mm.github.io/SortLab/#/compare/quickHoare,merge,heap,bubble"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/race-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/race-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/race-dark.svg"><img src="docs/readme/race-light.svg" alt="퀵, 병합, 힙, 버블 정렬의 경주. 병합 364단계로 1등, 퀵 368단계로 2등, 힙 417단계로 3등, 버블 1,000단계로 4등" width="100%"></picture></a>
 
-같은 숫자를 넣어도 방법이 다르면 무늬가 달라집니다. 힙 정렬은 큰 값이 위로 솟았다가 아래에 쌓이고, 병합 정렬은 비스듬한 단층을 남기고, 팬케이크 정렬은 뒤집힐 때마다 모자이크가 됩니다.
+원하는 정렬 네 개를 골라 [직접 겨루게](https://oyueo-mm.github.io/SortLab/#/compare) 할 수 있습니다.
 
-## 도감
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-families-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-families-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-families-dark.svg"><img src="docs/readme/h-families-light.svg" alt="아홉 가지 발상" width="100%"></picture></h2>
 
-<a href="https://oyueo-mm.github.io/SortLab/#/atlas">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/atlas-dark.webp" />
-  <img src="docs/readme/atlas-light.webp" width="100%" alt="정렬 알고리즘 107가지의 무늬를 계열별로 모은 도판" />
-</picture>
-</a>
+정렬 93가지를 발상이 닮은 것끼리 아홉 계열로 묶었습니다. 누르면 그 계열이 열립니다. 장난 같은 [패러디·실험 정렬](https://oyueo-mm.github.io/SortLab/#/atlas/parody) 14가지는 따로 두었습니다.
 
-그림 속 무늬는 모두 실제 실행 기록입니다. 대부분 똑같은 숫자 48개를 정렬했고, 아주 느린 정렬만 더 적은 숫자를 썼습니다.
+<div align="center">
 
-- 이름, 영어, 초성(`ㅂㅎ`), 별명(`거품`, `파이썬`)으로 찾고 안정성, 메모리, 처리할 수 있는 크기로 거릅니다.
-- 배열을 거의 정렬된 것이나 역순으로 바꾸면 모든 무늬가 함께 바뀝니다.
-- 정렬마다 원리 세 단계, 복잡도, 잘하는 것과 못하는 것, **화면을 움직이는 실제 코드**가 붙어 있습니다.
-- 배열 형태 일곱 가지의 단계 수를 나란히 견주고, 배열이 커질 때 단계가 얼마나 느는지 그 자리에서 세어 n, n log n, n² 선 위에 그립니다.
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/exchange"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-exchange-dark.svg"><img src="docs/readme/family-exchange-light.svg" alt="교환 계열: 옆 사람과 자리를 바꾼다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/insertion"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-insertion-dark.svg"><img src="docs/readme/family-insertion-light.svg" alt="삽입 계열: 뽑아서 맞는 자리에 끼운다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/quick"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-quick-dark.svg"><img src="docs/readme/family-quick-light.svg" alt="퀵 계열: 기준보다 작으면 왼쪽, 크면 오른쪽" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/merge"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-merge-dark.svg"><img src="docs/readme/family-merge-light.svg" alt="병합 계열: 줄 선 둘을 한 줄로 합친다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/heap"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-heap-dark.svg"><img src="docs/readme/family-heap-light.svg" alt="힙·트리 계열: 가장 큰 값이 꼭대기로 올라온다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/radix"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-radix-dark.svg"><img src="docs/readme/family-radix-light.svg" alt="분포·기수 계열: 값을 읽고 칸에 나눠 담는다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/hybrid"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-hybrid-dark.svg"><img src="docs/readme/family-hybrid-light.svg" alt="하이브리드 계열: 조금씩 정렬하고, 모아서 합친다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/network"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-network-dark.svg"><img src="docs/readme/family-network-light.svg" alt="네트워크 계열: 정해진 자리끼리 비교한다" width="272"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas/curious"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/family-curious-dark.svg"><img src="docs/readme/family-curious-light.svg" alt="이색 계열: 팬케이크처럼 뒤집어 쌓는다" width="272"></picture></a>
 
-전체 목록입니다. 이름을 누르면 바로 재생할 수 있습니다.
+</div>
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-app-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-app-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-app-dark.svg"><img src="docs/readme/h-app-light.svg" alt="멈추고, 되감고, 바꿔 보고" width="100%"></picture></h2>
+
+<a href="https://oyueo-mm.github.io/SortLab/#/sort/quickHoare"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/readme/app-light-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/app-light-still.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-m.webp"><source media="(max-width: 600px)" srcset="docs/readme/app-light-m.webp"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/app-dark.webp"><img src="docs/readme/app-light.webp" alt="시뮬레이터 화면. 퀵 정렬을 재생하다가 뒤로 되감고, 힙 정렬을 원 모양으로 보고, 조각난 별이 빛나는 밤을 선택 정렬로 맞춥니다" width="100%"></picture></a>
+
+재생 막대를 끌면 어느 순간으로든 갈 수 있고, 한 단계씩 앞뒤로 넘길 수도 있습니다. 정렬마다 원리 세 단계, 빠르기, 장단점, 그리고 **지금 화면을 움직이는 실제 코드**가 함께 있습니다.
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-features-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-features-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-features-dark.svg"><img src="docs/readme/h-features-light.svg" alt="내 것도 정렬해 보기" width="100%"></picture></h2>
+
+<div align="center">
+
+<a href="https://oyueo-mm.github.io/SortLab/#/sort/selection"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-photo-dark.svg"><img src="docs/readme/card-photo-light.svg" alt="사진: 명화 7점이나 내 사진을 조각내고 되돌린다" width="410"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/sort/selection/5-3-8-1-9-2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-numbers-dark.svg"><img src="docs/readme/card-numbers-light.svg" alt="숫자: 적은 배열이 주소에 담겨 그대로 공유된다" width="410"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/sort/shell"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-sound-dark.svg"><img src="docs/readme/card-sound-light.svg" alt="소리: 큰 값일수록 높은 음이 난다. 음색은 네 가지" width="410"></picture></a>
+<a href="https://oyueo-mm.github.io/SortLab/#/sort/bubble"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-growth-dark.svg"><img src="docs/readme/card-growth-light.svg" alt="크기: 1,000개를 정렬할 때 버블은 약 75만 단계, 병합은 약 2만 단계" width="410"></picture></a>
+
+</div>
+
+내 사진은 기기 밖으로 나가지 않습니다. 값은 10,000개까지 넣을 수 있고, 막대 대신 점이나 원으로도 볼 수 있습니다.
+
+### 이럴 땐 이 정렬
+
+| 상황 | 볼 만한 정렬 |
+| :-- | :-- |
+| 처음 배운다 | [버블](https://oyueo-mm.github.io/SortLab/#/sort/bubble) · [선택](https://oyueo-mm.github.io/SortLab/#/sort/selection) · [삽입](https://oyueo-mm.github.io/SortLab/#/sort/insertion) |
+| 이미 거의 정렬되어 있다 | [삽입](https://oyueo-mm.github.io/SortLab/#/sort/insertion/nearly) · [팀](https://oyueo-mm.github.io/SortLab/#/sort/timsort/nearly) · [자연 병합](https://oyueo-mm.github.io/SortLab/#/sort/naturalMerge/nearly) |
+| 같은 값이 아주 많다 | [3방향 퀵](https://oyueo-mm.github.io/SortLab/#/sort/threeWayQuick/duplicates) · [계수](https://oyueo-mm.github.io/SortLab/#/sort/counting/duplicates) |
+| 메모리를 더 쓸 수 없다 | [힙](https://oyueo-mm.github.io/SortLab/#/sort/heap) · [셸](https://oyueo-mm.github.io/SortLab/#/sort/shell) |
+| 최악에도 느려지면 안 된다 | [병합](https://oyueo-mm.github.io/SortLab/#/sort/merge/descending) · [인트로](https://oyueo-mm.github.io/SortLab/#/sort/introsort/descending) |
+| 그냥 웃고 싶다 | [스탈린](https://oyueo-mm.github.io/SortLab/#/sort/stalin) · [타노스](https://oyueo-mm.github.io/SortLab/#/sort/thanos) · [보고](https://oyueo-mm.github.io/SortLab/#/sort/bogo) |
+
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-list-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-list-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-list-dark.svg"><img src="docs/readme/h-list-light.svg" alt="전체 목록" width="100%"></picture></h2>
+
+<a href="https://oyueo-mm.github.io/SortLab/#/atlas"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/names-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/names-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/names-dark.svg"><img src="docs/readme/names-light.svg" alt="정렬 107가지의 이름이 흘러갑니다" width="100%"></picture></a>
+
+이름을 누르면 바로 재생됩니다. 사이트에서는 영어 이름, 초성(`ㅂㅎ`), 별명(`거품`)으로도 찾을 수 있습니다.
 
 <details>
 <summary><b>교환</b> 9가지</summary>
@@ -234,46 +258,15 @@
 
 </details>
 
-## 시뮬레이터
+<h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-made-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-made-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-made-dark.svg"><img src="docs/readme/h-made-light.svg" alt="만든 방법" width="100%"></picture></h2>
 
-<a href="https://oyueo-mm.github.io/SortLab/#/sort/quickHoare">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/simulator-dark.webp" />
-  <img src="docs/readme/simulator-light.webp" width="100%" alt="퀵 정렬을 막대로 재생하는 화면. 아래쪽 재생 막대가 곧 정렬 전체의 무늬다" />
-</picture>
-</a>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/made-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/made-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/made-dark.svg"><img src="docs/readme/made-light.svg" alt="정렬 함수가 비교, 교환, 쓰기를 하나씩 내놓으면 엔진이 처음부터 끝까지 기록하고, 막대와 점과 원, 그림, 소리, 단계 수가 그 기록을 읽습니다" width="100%"></picture>
 
-재생 막대가 곧 그 정렬의 무늬입니다. 전체 과정을 먼저 기록해 두기 때문에 끌어서 어느 순간으로든 갈 수 있고, 처음까지 한 단계씩 되돌릴 수 있습니다.
+정렬 함수는 화면을 모릅니다. 비교하고 바꿀 때마다 알릴 뿐입니다. 프레임워크도 빌드도 외부 패키지도 없이 JavaScript와 Canvas, Web Audio로 만들었습니다. 이 README의 정렬 경주와 사진 조각도 같은 엔진의 실제 기록으로 그렸습니다.
 
-| | |
-| :-- | :-- |
-| **배열** | 5개부터 10,000개까지, 일곱 가지 형태. `5, 3, 8, 1`처럼 직접 적을 수도 있고 그 배열은 주소에 담겨 그대로 공유됩니다 |
-| **표현** | 막대, 점, 원형, 이미지. 색은 세 가지 |
-| **이미지** | 명화와 사진 7점이나 내 사진을 세로 조각(최대 2,048개) 또는 타일(최대 128×128)로 섞고 정렬로 되돌립니다. 사진은 기기 밖으로 나가지 않습니다 |
-| **소리** | 값이 클수록 높은 소리가 납니다. 음색 네 가지 |
-| **저장** | 완성된 무늬를 2400×1600 PNG로 내려받습니다 |
-
-| 키 | 동작 | 키 | 동작 |
-| :-: | :-- | :-: | :-- |
-| <kbd>Space</kbd> | 재생, 멈춤 | <kbd>Home</kbd> <kbd>End</kbd> | 처음, 끝 |
-| <kbd>←</kbd> <kbd>→</kbd> | 한 단계씩 | <kbd>/</kbd> | 정렬 찾기 |
-
-## 비교
-
-<a href="https://oyueo-mm.github.io/SortLab/#/compare">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/compare-dark.webp" />
-  <img src="docs/readme/compare-light.webp" width="100%" alt="버블, 퀵, 병합, 힙 정렬이 같은 배열을 동시에 정렬하는 화면. 아래쪽 띠의 길이가 걸린 단계 수다" />
-</picture>
-</a>
-
-네 정렬이 같은 배열로 동시에 출발합니다. 아래 띠의 길이가 전체 단계 수라서, 재생하기 전부터 누가 얼마나 오래 걸리는지 보입니다.
-
-무늬가 눈에 익었다면 [퀴즈](https://oyueo-mm.github.io/SortLab/#/quiz)에서 무늬만 보고 정렬을 맞혀 보세요.
-
-## 직접 실행하기
-
-설치할 패키지도 빌드도 없습니다. 정적 서버만 있으면 됩니다.
+<details>
+<summary><b>직접 실행하기</b></summary>
+<br>
 
 ```bash
 git clone https://github.com/oyueo-mm/SortLab.git
@@ -281,46 +274,46 @@ cd SortLab
 python3 -m http.server 4173
 ```
 
-http://localhost:4173 을 엽니다. 테스트에는 Node.js 22 이상이 필요하고, 브라우저 테스트는 Chrome이나 Chromium도 필요합니다.
+http://localhost:4173 을 엽니다. 테스트에는 Node.js 22 이상이, 브라우저 테스트에는 Chrome이나 Chromium도 필요합니다.
 
 ```bash
 npm test
 npm run test:browser
 ```
 
-## 어떻게 만들어졌나
+</details>
 
-정렬 함수는 화면을 모릅니다. 비교, 교환, 쓰기를 할 때마다 사건을 하나씩 내놓는 제너레이터일 뿐입니다. 엔진이 그 사건을 끝까지 기록하고, 나머지는 모두 이 기록을 읽습니다.
-
-```mermaid
-flowchart LR
-  A["정렬 함수<br/>비교 · 교환 · 쓰기"] --> B["엔진<br/>전체 기록"]
-  B --> C["무늬"]
-  B --> D["막대 · 점 · 원 · 이미지"]
-  B --> E["소리"]
-  B --> F["단계 수 · 증가 곡선"]
-```
+<details>
+<summary><b>코드 둘러보기</b></summary>
+<br>
 
 | 위치 | 하는 일 |
 | :-- | :-- |
 | `src/algorithms.js`, `refined-core.js`, `extra-*.js` | 정렬 107가지 |
-| `src/engine.js` | 기록, 앞뒤 이동, 무늬 표본 |
-| `src/weave.js`, `timeline.js`, `visual.js`, `grid-view.js`, `image-sort.js` | 그리기 |
+| `src/engine.js` | 기록과 앞뒤 이동 |
+| `src/visual.js`, `grid-view.js`, `image-sort.js`, `weave.js`, `timeline.js` | 그리기 |
 | `src/views/` | 홈, 도감, 시뮬레이터, 비교, 퀴즈 화면 |
 | `src/descriptions.js`, `guide-notes.js` | 해설 |
 | `tests/` | 정렬 결과, 기록, 증가율, 검색, 화면 검사 |
 
-새 정렬을 더하려면 제너레이터 함수를 쓰고 `algorithms.js`에 등록한 뒤 `descriptions.js`와 `guide-notes.js`에 해설을 더하면 됩니다. 무늬는 저절로 생깁니다.
+새 정렬은 제너레이터 함수를 써서 `algorithms.js`에 등록하고 `descriptions.js`와 `guide-notes.js`에 해설을 더하면 됩니다. `main`에 올라간 커밋은 테스트를 통과하면 배포됩니다.
 
-`main`에 올라간 커밋은 테스트를 통과하면 GitHub Pages로 배포됩니다.
+</details>
 
-## 알아 두기
+<details>
+<summary><b>알아 두기</b></summary>
+<br>
 
-- **교육용 구현입니다.** 단계 수는 실제 실행 시간이 아닙니다. 캐시, SIMD, 병렬 처리로 빨라지는 정렬(BlockQuicksort, Quadsort, Fluxsort, Crumsort, IPS⁴o, Blitsort)은 순차 구현으로 원리만 옮겼고, PDQ, Grail, Wiki 정렬도 원본 라이브러리의 이식이 아닙니다.
-- **이름과 다른 부분이 있습니다.** 컬럼 정렬은 정식 8단계 Columnsort가 아니며, 버스트 정렬과 문자열 3방향 기수 퀵 정렬은 숫자를 자릿수 문자열로 바꿔 씁니다.
+- **단계 수는 실제 실행 시간이 아닙니다.** 비교, 교환, 쓰기 같은 사건을 센 값입니다.
+- **교육용 구현입니다.** 캐시나 SIMD로 빨라지는 정렬(BlockQuicksort, Quadsort, Fluxsort, Crumsort, IPS⁴o, Blitsort)은 원리만 순차 구현했고, PDQ, Grail, Wiki 정렬도 원본 라이브러리의 이식이 아닙니다. 컬럼 정렬은 정식 8단계 Columnsort가 아닙니다.
 - **느린 정렬은 배열이 작아집니다.** O(n²) 정렬은 대체로 2,000개, 보고 정렬은 5개까지입니다. 일부 네트워크 정렬은 길이를 2의 거듭제곱으로 맞춥니다.
 - **사진은** 10MB, 4,000만 픽셀까지 열 수 있고 새로고침하면 사라집니다.
 
-## 라이선스
+</details>
 
-코드는 [MIT](LICENSE)입니다. 이미지 정렬에 쓰는 작품의 출처와 이용 조건은 [SOURCES.md](assets/art/SOURCES.md)에 있습니다. 글꼴 Pretendard는 [SIL Open Font License](assets/font/LICENSE.txt)를 따릅니다.
+<div align="center">
+<br>
+
+코드 [MIT](LICENSE) · 작품 [출처와 이용 조건](assets/art/SOURCES.md) · 글꼴 [Pretendard, OFL](assets/font/LICENSE.txt)
+
+</div>
