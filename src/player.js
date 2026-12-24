@@ -1,15 +1,18 @@
 import { speedToEventsPerSecond } from './engine.js';
 import { prefs } from './store.js';
 
-/** Steps per second for the chosen speed. Larger arrays run proportionally faster. */
-export function stepsPerSecond(length) {
-  return speedToEventsPerSecond(prefs.speed) * Math.max(1, Math.min(20, Math.round(length / 500)));
+/** Steps per second for the chosen speed. Large arrays take far more steps, so they run faster. */
+export function stepsPerSecond(length, speed = prefs.speed) {
+  return Math.round(
+    speedToEventsPerSecond(speed) * Math.max(1, Math.min(400, (length / 100) ** 1.6)),
+  );
 }
 
 /** One playhead over one or more engines. Every engine takes the same number of steps. */
 export class Player {
-  constructor(engines) {
+  constructor(engines, speed = () => prefs.speed) {
     this.engines = engines;
+    this.speed = speed;
     this.playing = false;
     this.pending = 0;
   }
@@ -18,6 +21,9 @@ export class Player {
   }
   get total() {
     return Math.max(...this.engines.map((engine) => engine.size));
+  }
+  get rate() {
+    return stepsPerSecond(this.engines[0].initial.length, this.speed());
   }
   get recorded() {
     return this.engines.every((engine) => engine.sealed);
@@ -54,7 +60,7 @@ export class Player {
   /** Advances by `dt` seconds. Returns the events each engine played, for the sound. */
   frame(dt) {
     if (!this.playing) return null;
-    this.pending += dt * stepsPerSecond(this.engines[0].values.length);
+    this.pending += dt * this.rate;
     const steps = Math.min(10000, Math.floor(this.pending));
     this.pending -= steps;
     const played = this.engines.map((engine) => engine.run(steps, 10 / this.engines.length));

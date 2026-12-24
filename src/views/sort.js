@@ -1,8 +1,8 @@
 import { algorithmById } from '../algorithms.js';
 import { generateData, patterns } from '../data.js';
-import { $, $$, escapeHtml, number, toast } from '../dom.js';
+import { $, $$, escapeHtml, number, prefersStill, toast } from '../dom.js';
 import { SortEngine } from '../engine.js';
-import { entryFor, entryMarkup } from '../entry-ui.js';
+import { entryFor, entryMarkup, guideMarkup } from '../entry-ui.js';
 import { reading } from '../families.js';
 import { growthMarkup, measureGrowth } from '../growth.js';
 import { icon } from '../icons.js';
@@ -10,11 +10,20 @@ import { libraryInputSize } from '../library.js';
 import { parseCustomArray } from '../settings-ui.js';
 import { Simulator, describeEvent, readsKeys, toolsMarkup, transportMarkup } from '../simulator.js';
 import { prefs, save } from '../store.js';
-import { TileSheet } from '../tiles.js';
+import { MotionSheet } from '../motion.js';
+import { colorForValue } from '../palette.js';
 import { theme } from '../theme.js';
-import { weaveBitmap } from '../weave.js';
+import { drawWeave, weaveBitmap } from '../weave.js';
 
 const COMPARISON_SIZE = 64;
+const AUTOPLAY_MS = 900;
+
+/** The shape of an array, small enough to sit beside its name. */
+const shape = (values) => {
+  const max = Math.max(...values);
+  const few = Array.from({ length: 14 }, (_, i) => values[Math.floor((i * values.length) / 14)]);
+  return `<svg viewBox="0 0 56 24" width="56" height="24" aria-hidden="true">${few.map((v, i) => `<rect x="${i * 4}" y="${24 - (v / max) * 24}" width="3" height="${(v / max) * 24}" rx="1" fill="${colorForValue(v, 1, max, prefs.palette)}"/>`).join('')}</svg>`;
+};
 
 export function mountSort(root, [id, argument], { openSearch }) {
   const algorithm = algorithmById[id];
@@ -37,11 +46,12 @@ export function mountSort(root, [id, argument], { openSearch }) {
   root.innerHTML = `<div class="sim" id="sim">
     <header class="sim-head"><button type="button" class="sim-title" id="change-sort" aria-label="다른 정렬 고르기, 지금은 ${escapeHtml(algorithm.name)}"><h1 tabindex="-1">${escapeHtml(algorithm.name)}</h1>${icon('chevron', 22)}</button>
       <span class="sim-en" lang="en">${escapeHtml(algorithm.en)}</span>
-      <div class="tools"><button type="button" class="tool" data-action="save-weave" aria-label="무늬를 이미지로 저장" title="무늬를 이미지로 저장">${icon('download', 20)}</button>${toolsMarkup()}<button type="button" class="tool" data-action="fullscreen" aria-label="전체 화면" title="전체 화면">${icon('expand', 20)}</button></div></header>
+      <div class="tools">${toolsMarkup()}<button type="button" class="tool" data-action="fullscreen" aria-label="전체 화면" title="전체 화면">${icon('expand', 20)}</button></div></header>
     <div class="sim-stage"><canvas id="main-canvas" role="img" aria-label="${escapeHtml(algorithm.name)} 과정"></canvas>
-      <p class="narration" id="narration"></p><p class="tally" id="tally"></p><div class="readout" id="readout" hidden></div>
+      <p class="narration" id="narration"></p><p class="tally" id="tally" aria-label="센 횟수"></p><div class="readout" id="readout" hidden></div>
       <div class="result" id="result" hidden></div></div>
     <div class="sim-controls"><div class="timeline-host"></div>${transportMarkup()}</div>
+    <aside class="guide" aria-label="원리">${guideMarkup(entryFor(id))}</aside>
     <aside class="settings-host" aria-label="설정" hidden></aside></div>
   <article class="entry">${entryMarkup(entryFor(id))}<nav class="neighbours" aria-label="앞뒤 정렬">${neighbour(-1, '이전')}${neighbour(1, '다음')}</nav></article>`;
   if (!document.fullscreenEnabled) $('[data-action="fullscreen"]', root).remove();
@@ -51,6 +61,37 @@ export function mountSort(root, [id, argument], { openSearch }) {
   const tally = $('#tally', root);
   const result = $('#result', root);
   const readout = $('#readout', root);
+
+  let tallied = '';
+  let explained = null;
+  const legend = $('#legend', root);
+  /** Explains only the marks this recording really uses. */
+  const showLegend = () => {
+    const [engine] = simulator.player.engines;
+    const [view] = simulator.views;
+    if (!engine.sealed || (explained?.engine === engine && explained.view === view)) return;
+    explained = { engine, view };
+    const kinds = new Set(engine.kinds.subarray(0, Math.min(engine.size, 100000)));
+    const travels = view.cast && view.settledAt?.length;
+    legend.innerHTML = [
+      [travels, 'look', '지금 보고 있는 막대'],
+      [travels && kinds.has(4), 'pivot', '기준값의 높이'],
+      [travels && kinds.has(5), 'range', '지금 다루는 구간'],
+      [travels, 'settled', '더는 움직이지 않는 막대'],
+    ]
+      .filter(([shown]) => shown)
+      .map(([, mark, words]) => `<li><i class="mark-${mark}"></i>${words}</li>`)
+      .join('');
+    if (!engine.overflow) drawPoster();
+  };
+  const poster = $('#poster', root);
+  let posterBitmap = null;
+  const drawPoster = () => {
+    posterBitmap = weaveBitmap(simulator.player.engines[0].sample(1400, 200), prefs.palette);
+    drawWeave(poster, posterBitmap);
+  };
+  const posterResizer = new ResizeObserver(() => posterBitmap && drawWeave(poster, posterBitmap));
+  posterResizer.observe(poster);
 
   const syncAddress = () => {
     const tail = simulator.custom ? `/${simulator.custom.join('-')}` : '';
@@ -65,10 +106,22 @@ export function mountSort(root, [id, argument], { openSearch }) {
       const [engine] = player.engines;
       // Words are only readable when the steps are slow enough to follow.
       const readable = !player.playing || prefs.speed < 45;
-      const line = readable ? describeEvent(engine.highlight, algorithm) : '';
+      const line = engine.completed
+        ? ''
+        : readable
+          ? describeEvent(engine.highlight, algorithm, engine.values)
+          : '';
       if (narration.textContent !== line) narration.textContent = line;
-      const counts = `${readsKeys(algorithm) ? '읽기·비교' : '비교'} ${number(engine.comparisons)}  교환 ${number(engine.swaps)}  쓰기 ${number(engine.writes)}`;
-      if (tally.textContent !== counts) tally.textContent = counts;
+      const counts = [
+        [readsKeys(algorithm) ? '읽기·비교' : '비교', engine.comparisons],
+        ['교환', engine.swaps],
+        ['쓰기', engine.writes],
+      ]
+        .filter(([, count], index) => !index || count)
+        .map(([label, count]) => `${label} <b>${number(count)}</b>`)
+        .join('');
+      if (tallied !== counts) tally.innerHTML = tallied = counts;
+      showLegend();
       if (result.hidden === engine.completed) {
         result.hidden = !engine.completed;
         if (engine.completed) result.innerHTML = resultMarkup(engine);
@@ -83,7 +136,6 @@ export function mountSort(root, [id, argument], { openSearch }) {
       );
     },
   });
-  simulator.settingsOpen = prefs.settingsOpen && matchMedia('(min-width: 1101px)').matches;
   simulator.renderSettings();
 
   function resultMarkup(engine) {
@@ -120,7 +172,13 @@ export function mountSort(root, [id, argument], { openSearch }) {
     readout.hidden = true;
   });
 
-  const sheet = new TileSheet();
+  // A sort explains itself best by moving, so it starts on its own once.
+  let autoplayAt = prefersStill() ? Infinity : performance.now() + AUTOPLAY_MS;
+
+  const calm = () => (autoplayAt = Infinity);
+  root.addEventListener('input', calm);
+
+  const sheet = new MotionSheet();
   sheet.addAll(root);
   const drawPatterns = () => {
     const size = Math.min(
@@ -129,22 +187,19 @@ export function mountSort(root, [id, argument], { openSearch }) {
       libraryInputSize(algorithm) < 16 ? libraryInputSize(algorithm) : Infinity,
     );
     const runs = patterns.map((pattern) => {
-      const engine = new SortEngine(id, generateData(size, pattern.id, 0.41));
-      return {
-        ...pattern,
-        bitmap: weaveBitmap(engine.sample(900), prefs.palette),
-        steps: engine.size,
-      };
+      const data = generateData(size, pattern.id, 0.41);
+      const engine = new SortEngine(id, data);
+      engine.record();
+      return { ...pattern, data, steps: engine.size };
     });
     const most = Math.max(...runs.map((run) => run.steps), 1);
     const host = $('#entry-patterns', root);
     host.innerHTML = runs
       .map(
         (run) =>
-          `<button type="button" class="pattern-row" data-run="${run.id}"><span>${run.name}</span><span class="pattern-track"><span class="pattern-weave" style="width:${Math.max(0.4, (run.steps / most) * 100)}%"></span></span><span>${number(run.steps)}</span></button>`,
+          `<button type="button" class="pattern-row" data-run="${run.id}">${shape(run.data)}<span>${run.name}</span><span class="meter"><span style="width:${Math.max(0.6, (run.steps / most) * 100)}%"></span></span><span>${number(run.steps)}단계</span></button>`,
       )
       .join('');
-    $$('.pattern-weave', host).forEach((slot, index) => slot.append(runs[index].bitmap));
   };
   drawPatterns();
 
@@ -167,10 +222,10 @@ export function mountSort(root, [id, argument], { openSearch }) {
   function saveWeave() {
     const [engine] = simulator.player.engines;
     if (!engine.sealed) return toast('과정을 다 기록한 뒤에 저장할 수 있습니다.');
-    const poster = document.createElement('canvas');
-    poster.width = 2400;
-    poster.height = 1600;
-    const context = poster.getContext('2d');
+    const sheet = document.createElement('canvas');
+    sheet.width = 2400;
+    sheet.height = 1600;
+    const context = sheet.getContext('2d');
     context.fillStyle = theme.paper;
     context.fillRect(0, 0, 2400, 1600);
     context.imageSmoothingEnabled = false;
@@ -186,7 +241,7 @@ export function mountSort(root, [id, argument], { openSearch }) {
       2320,
       1506,
     );
-    poster.toBlob((blob) => {
+    sheet.toBlob((blob) => {
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = `sortlab-${id}.png`;
@@ -197,6 +252,7 @@ export function mountSort(root, [id, argument], { openSearch }) {
 
   return {
     click(event) {
+      autoplayAt = Infinity;
       if (event.target.closest('#change-sort')) return openSearch();
       const run = event.target.closest('[data-run]');
       if (run) {
@@ -219,17 +275,28 @@ export function mountSort(root, [id, argument], { openSearch }) {
       )
         syncAddress();
     },
-    key: (event) => simulator.key(event),
+    key(event) {
+      autoplayAt = Infinity;
+      return simulator.key(event);
+    },
     frame(dt, now) {
+      if (now > autoplayAt && simulator.player.recorded) {
+        autoplayAt = Infinity;
+        simulator.player.playing = true;
+      }
       simulator.frame(dt, now);
-      sheet.frame(now);
+      sheet.frame(dt, now);
       if (counting && !simulator.player.playing && simulator.player.recorded) countSome();
     },
-    redraw: () => simulator.restyle(),
+    redraw() {
+      simulator.restyle();
+      explained = null;
+    },
     pause: () => (simulator.player.playing = false),
     unmount() {
       simulator.destroy();
       sheet.clear();
+      posterResizer.disconnect();
     },
   };
 }

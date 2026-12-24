@@ -39,7 +39,7 @@
 
 <a href="https://oyueo-mm.github.io/SortLab/#/sort/quickHoare"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/readme/app-light-m-still.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/app-light-still.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/app-dark-m.webp"><source media="(max-width: 600px)" srcset="docs/readme/app-light-m.webp"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/app-dark.webp"><img src="docs/readme/app-light.webp" alt="시뮬레이터 화면. 퀵 정렬을 재생하다가 뒤로 되감고, 힙 정렬을 원 모양으로 보고, 조각난 별이 빛나는 밤을 선택 정렬로 맞춥니다" width="100%"></picture></a>
 
-재생 막대를 끌면 어느 순간으로든 갈 수 있고, 한 단계씩 앞뒤로 넘길 수도 있습니다. 정렬마다 원리 세 단계, 빠르기, 장단점, 그리고 **지금 화면을 움직이는 실제 코드**가 함께 있습니다.
+막대가 자리를 옮길 때마다 “12가 7보다 큽니다”처럼 무슨 일이 일어났는지 말해 줍니다. 아래 필름을 끌면 어느 순간으로든 갈 수 있고, 한 단계씩 앞뒤로 넘길 수도 있습니다. 정렬마다 원리 세 단계, 빠르기, 장단점, 그리고 **지금 화면을 움직이는 실제 코드**가 함께 있습니다.
 
 <h2><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/h-features-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/h-features-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/h-features-dark.svg"><img src="docs/readme/h-features-light.svg" alt="내 것도 정렬해 보기" width="100%"></picture></h2>
 
@@ -52,7 +52,7 @@
 
 </div>
 
-내 사진은 기기 밖으로 나가지 않습니다. 값은 10,000개까지 넣을 수 있고, 막대 대신 점이나 원으로도 볼 수 있습니다.
+[첫 화면](https://oyueo-mm.github.io/SortLab/)에서는 막대를 손으로 끌어 직접 정렬하고, [퀴즈](https://oyueo-mm.github.io/SortLab/#/quiz)에서는 다음에 움직일 막대를 맞혀 볼 수 있습니다. 내 사진은 기기 밖으로 나가지 않습니다. 값은 10,000개까지 넣을 수 있고, 막대 대신 점이나 원으로도 볼 수 있습니다.
 
 ### 이럴 땐 이 정렬
 
@@ -291,8 +291,9 @@ npm run test:browser
 | :-- | :-- |
 | `src/algorithms.js`, `refined-core.js`, `extra-*.js` | 정렬 107가지 |
 | `src/engine.js` | 기록과 앞뒤 이동 |
+| `src/cast.js` | 막대 하나하나의 이동 추적 |
 | `src/visual.js`, `grid-view.js`, `image-sort.js`, `weave.js`, `timeline.js` | 그리기 |
-| `src/views/` | 홈, 도감, 시뮬레이터, 비교, 퀴즈 화면 |
+| `src/views/` | 홈, 도감, 시뮬레이터, 겨루기, 퀴즈 화면 |
 | `src/descriptions.js`, `guide-notes.js` | 해설 |
 | `tests/` | 정렬 결과, 기록, 증가율, 검색, 화면 검사 |
 

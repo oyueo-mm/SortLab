@@ -148,9 +148,39 @@ try {
   const checks = [];
   const check = (name, body) => checks.push([name, body]);
 
-  check('home draws a weave and links every family', async () => {
-    assert.match(await text('h1'), /무늬가 다르다/);
+  check('home plays a sort and links every family', async () => {
+    assert.match(await text('h1'), /107가지 방법/);
     assert.equal(await count('.family'), 9);
+    const before = await text('#stage-line');
+    await until('a move', async () => (await text('#stage-line')) !== before);
+    await click('[data-situation="1"]');
+    assert.match(await text('#situation-body'), /계수 정렬/);
+  });
+
+  check('bars can be sorted by hand from the keyboard', async () => {
+    await click('#stage-hand');
+    // Insertion by hand: carry the smallest remaining bar to the front.
+    const said = () => run(`document.querySelector('#stage-says').textContent`);
+    let at = -1;
+    const go = async (index) => {
+      while (at !== index) {
+        await key(at < index ? 'ArrowRight' : 'ArrowLeft');
+        at = Number((await said()).match(/^\d+/)[0]) - 1;
+      }
+    };
+    for (let target = 0; target < 12; target++) {
+      if (/끝/.test(await text('#stage-line'))) break;
+      let index = target;
+      for (; index < 12; index++) {
+        await go(index);
+        if (new RegExp(`값 ${target + 1}$`).test(await said())) break;
+      }
+      if (index === target) continue;
+      await key(' ', 'Space');
+      await go(target);
+      await key(' ', 'Space');
+    }
+    assert.match(await text('#stage-line'), /끝/);
   });
 
   check('atlas lists all sorts and filters them', async () => {
@@ -167,8 +197,7 @@ try {
     await open('#/sort/quickHoare', '#main-canvas');
     await until('the recording', () => count('.timeline.ready'));
     const before = await stage();
-    await key(' ', 'Space');
-    await until('playback', async () => (await step()) > 20);
+    await until('playback on its own', async () => (await step()) > 8);
     await key(' ', 'Space');
     const paused = await step();
     await key('ArrowLeft');
@@ -191,6 +220,7 @@ try {
 
   check('pictures are cut up and drawn', async () => {
     await open('#/sort/heap', '#main-canvas');
+    await click('#settings-button');
     const bars = await stage();
     await click('[data-action="style"][data-value="image"]');
     await until(
@@ -203,24 +233,25 @@ try {
   check('growth is measured on the entry', async () => {
     await open('#/sort/merge', '#main-canvas');
     await until('the chart', () => count('svg.growth'), 20000);
-    assert.equal(await count('.pattern-row canvas'), 7);
+    assert.equal(await count('.pattern-row .meter'), 7);
   });
 
   check('four sorts race and get places', async () => {
     await open('#/compare/bubble,merge,heap,shell', '#compare-3');
     await until('the recording', () => count('.timeline.ready'));
     await key('End');
-    await until('places', async () => /위/.test(await text('#place-0')));
-    assert.match(await text('#place-0'), /4위/);
+    await until('places', async () => /등/.test(await text('#place-0')));
+    assert.match(await text('#place-0'), /4등/);
   });
 
   check('a quiz can be finished with the keyboard', async () => {
-    await open('#/quiz', '.quiz-options button');
+    await open('#/quiz', '.quiz-stage');
     for (let round = 0; round < 8; round++) {
       await key('1');
-      await until('a verdict', () => count('.quiz-options .right'));
+      if (await count('.quiz-bars')) await key('2');
+      await until('a verdict', () => count('.quiz-verdict button'));
       await run(`document.querySelector('.quiz-verdict button').click()`);
-      await until('the next round', async () => !(await count('.quiz-options .right')));
+      await until('the next round', async () => !(await count('.quiz-verdict button')));
     }
     assert.match(await text('.quiz-end h1'), /8개 중/);
   });

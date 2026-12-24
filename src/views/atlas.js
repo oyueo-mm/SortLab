@@ -1,21 +1,13 @@
-import { algorithmById } from '../algorithms.js';
-import { generateData, patterns } from '../data.js';
-import { $, $$, escapeHtml } from '../dom.js';
-import { SortEngine } from '../engine.js';
+import { algorithmDescriptions } from '../descriptions.js';
+import { patterns } from '../data.js';
+import { $, $$, escapeHtml, sentence } from '../dom.js';
 import { FAMILIES, parodies, standard } from '../families.js';
 import { icon } from '../icons.js';
-import {
-  LIBRARY_COMPLETE_HOLD_MS,
-  LIBRARY_SPEEDS,
-  advanceLibraryCard,
-  libraryInputSize,
-  sortLibraryAlgorithms,
-} from '../library.js';
-import { GridSortView } from '../grid-view.js';
+import { LIBRARY_SPEEDS, sortLibraryAlgorithms } from '../library.js';
+import { MotionSheet } from '../motion.js';
 import { matchScore } from '../search.js';
 import { prefs, save } from '../store.js';
 import { TileSheet } from '../tiles.js';
-import { BarView } from '../visual.js';
 
 const ORDERS = [
   ['learning', '학습 순서'],
@@ -39,8 +31,8 @@ const options = (list, selected) =>
 function card(algorithm, pattern) {
   const facts = [algorithm.avg, algorithm.stable ? '안정' : ''].filter(Boolean).join(' · ');
   return `<li><a class="card" data-id="${algorithm.id}" href="#/sort/${algorithm.id}${pattern === 'random' ? '' : `/${pattern}`}">
-    <canvas ${prefs.libraryView === 'weave' ? `data-weave="${algorithm.id}" data-pattern="${pattern}"` : `data-motion="${algorithm.id}"`} aria-hidden="true"></canvas>
-    <b>${escapeHtml(algorithm.name)}</b><span lang="en">${escapeHtml(algorithm.en.replace(/ \(.*\)$/, ''))}</span><small>${escapeHtml(facts)}</small></a></li>`;
+    <canvas ${prefs.libraryView === 'weave' ? `data-weave="${algorithm.id}"` : `data-motion="${algorithm.id}"`} data-pattern="${pattern}" aria-hidden="true"></canvas>
+    <b>${escapeHtml(algorithm.name)}</b><span>${escapeHtml(sentence(algorithmDescriptions[algorithm.id].summary))}</span><small>${escapeHtml(facts)}</small></a></li>`;
 }
 
 export function mountAtlas(root, [slug]) {
@@ -48,18 +40,20 @@ export function mountAtlas(root, [slug]) {
   let pattern = 'random';
   const traits = new Set();
   root.innerHTML = `<div class="atlas">
-  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>같은 숫자 48개를 정렬했습니다. 아주 느린 정렬만 숫자를 줄였습니다.</p></header>
+  <header class="atlas-head"><h1 tabindex="-1">정렬 도감</h1><p>마음에 드는 움직임을 눌러 보세요.</p></header>
   <div class="atlas-tools">
     <label class="field search">${icon('search', 18)}<input type="search" id="atlas-query" placeholder="이름, 영어, 초성 (ㅂㅎ)" aria-label="도감에서 찾기" autocomplete="off" /></label>
+    <div class="traits" role="group" aria-label="성질로 거르기">${TRAITS.map(([id, name]) => `<button type="button" class="choice" data-trait="${id}" aria-pressed="false">${name}</button>`).join('')}</div>
+    <details class="view-options"><summary>${icon('settings', 18)}보기 설정</summary><div>
     <label class="field"><span>배열</span><select id="atlas-pattern">${options(
       patterns.map((p) => [p.id, p.name]),
       pattern,
     )}</select></label>
     <label class="field"><span>순서</span><select id="atlas-order">${options(ORDERS, prefs.librarySortMode)}</select></label>
-    <label class="field"><span>표본</span><select id="atlas-view">${options(
+    <label class="field"><span>그림</span><select id="atlas-view">${options(
       [
-        ['weave', '무늬'],
-        ['motion', '움직임'],
+        ['motion', '움직이는 막대'],
+        ['weave', '한 장으로 펼친 무늬'],
       ],
       prefs.libraryView,
     )}</select></label>
@@ -67,7 +61,7 @@ export function mountAtlas(root, [slug]) {
       LIBRARY_SPEEDS.map((n) => [n, `${n}×`]),
       prefs.librarySpeed,
     )}</select></label>
-    <div class="traits" role="group" aria-label="성질로 거르기">${TRAITS.map(([id, name]) => `<button type="button" class="choice" data-trait="${id}" aria-pressed="false">${name}</button>`).join('')}</div>
+    </div></details>
   </div>
   <div class="atlas-body"><nav class="chapters" aria-label="계열">${[
     ...FAMILIES,
@@ -79,14 +73,12 @@ export function mountAtlas(root, [slug]) {
     )}</nav><div id="atlas-list"></div></div><p class="sr-only" id="atlas-count" role="status"></p></div>`;
 
   const sheet = new TileSheet();
+  const motion = new MotionSheet({ speed: () => prefs.librarySpeed });
   const list = $('#atlas-list', root);
-  let motion = [];
-  let watcher = null;
 
   const render = () => {
     sheet.clear();
-    watcher?.disconnect();
-    motion = [];
+    motion.clear();
     const keep = (a) =>
       matchScore(a, query) > 0 && TRAITS.every(([id, , test]) => !traits.has(id) || test(a));
     const chapters = [
@@ -123,29 +115,7 @@ export function mountAtlas(root, [slug]) {
     $('#atlas-count', root).textContent = `${count}가지`;
     $('#atlas-speed-field', root).hidden = prefs.libraryView !== 'motion';
     sheet.addAll(list);
-    if (prefs.libraryView === 'motion') startMotion();
-  };
-
-  const freshEngine = (id) =>
-    new SortEngine(id, generateData(libraryInputSize(algorithmById[id]), pattern));
-  const startMotion = () => {
-    motion = $$('[data-motion]', list).map((canvas) => {
-      const id = canvas.dataset.motion;
-      const View = algorithmById[id].grid ? GridSortView : BarView;
-      return {
-        id,
-        canvas,
-        view: new View(canvas, { compact: true, palette: prefs.palette }),
-        engine: null,
-        visible: false,
-        pending: 0,
-      };
-    });
-    watcher = new IntersectionObserver((entries) => {
-      for (const entry of entries)
-        motion.find((m) => m.canvas === entry.target).visible = entry.isIntersecting;
-    });
-    motion.forEach((m) => watcher.observe(m.canvas));
+    motion.addAll(list);
   };
 
   const jump = (target, behavior = 'smooth') =>
@@ -198,27 +168,11 @@ export function mountAtlas(root, [slug]) {
     },
     frame(dt, now) {
       sheet.frame(now);
-      for (const m of motion) {
-        if (!m.visible) continue;
-        const held = m.engine?.completed && now - m.engine.finishedAt > LIBRARY_COMPLETE_HOLD_MS;
-        if (!m.engine || held) {
-          m.engine = freshEngine(m.id);
-          m.pending = 0;
-        }
-        if (!m.engine.completed)
-          m.pending = advanceLibraryCard(m.engine, m.pending, dt, prefs.librarySpeed);
-        m.view.draw(m.engine.values, {
-          highlight: m.engine.highlight,
-          completed: m.engine.completed && !m.engine.failed,
-          finishedAt: m.engine.finishedAt,
-          now,
-          signed: m.id === 'burntPancake',
-        });
-      }
+      motion.frame(dt, now);
     },
     unmount() {
       sheet.clear();
-      watcher?.disconnect();
+      motion.clear();
       removeEventListener('scroll', onScroll);
       root.removeEventListener('input', onInput);
     },

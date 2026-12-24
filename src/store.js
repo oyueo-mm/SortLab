@@ -10,8 +10,11 @@ export const STYLES = ['bars', 'dots', 'circle', 'image'];
 const defaults = {
   algo: 'quickHoare',
   pattern: 'random',
-  count: 100,
-  speed: 96,
+  count: 24,
+  speed: 22,
+  compareCount: 40,
+  compareSpeed: 58,
+  pictureSpeed: 70,
   style: 'bars',
   palette: 'rainbow',
   imageMode: 'strips',
@@ -22,9 +25,10 @@ const defaults = {
   soundStyle: 'retro',
   librarySpeed: LIBRARY_DEFAULT_SPEED,
   librarySortMode: 'learning',
-  libraryView: 'weave',
+  libraryView: 'motion',
   compareIds: ['bubble', 'quickHoare', 'merge', 'heap'],
-  settingsOpen: true,
+  settingsOpen: false,
+  edition: 3,
 };
 
 const within = (value, low, high, fallback) =>
@@ -35,7 +39,15 @@ const oneOf = (value, allowed, fallback) => (allowed.includes(value) ? value : f
 
 /** Repairs whatever was saved by older versions into something this one can use. */
 export function readPrefs(saved) {
-  const p = { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
+  const kept = saved && typeof saved === 'object' ? { ...saved } : {};
+  // Values that were only the old defaults, saved along with everything else.
+  if (kept.edition !== defaults.edition) {
+    if (kept.count === 100) delete kept.count;
+    if (kept.speed === 96) delete kept.speed;
+    delete kept.libraryView;
+    delete kept.settingsOpen;
+  }
+  const p = { ...defaults, ...kept, edition: defaults.edition };
   p.algo = algorithmById[p.algo] ? p.algo : defaults.algo;
   p.pattern = oneOf(
     p.pattern,
@@ -44,6 +56,9 @@ export function readPrefs(saved) {
   );
   p.count = within(p.count, 5, 10000, defaults.count);
   p.speed = within(p.speed, 1, 200, defaults.speed);
+  p.compareCount = within(p.compareCount, 5, 10000, defaults.compareCount);
+  p.compareSpeed = within(p.compareSpeed, 1, 200, defaults.compareSpeed);
+  p.pictureSpeed = within(p.pictureSpeed, 1, 200, defaults.pictureSpeed);
   p.volume = within(p.volume, 0, 100, defaults.volume);
   p.style = oneOf(p.style, STYLES, defaults.style);
   p.palette = oneOf(p.palette, Object.keys(PALETTE_LABELS), defaults.palette);
@@ -54,7 +69,7 @@ export function readPrefs(saved) {
   p.imageCount = imageCountFor(p.imageMode, p.imageCount || 128);
   p.librarySpeed = oneOf(Number(p.librarySpeed), LIBRARY_SPEEDS, LIBRARY_DEFAULT_SPEED);
   p.librarySortMode = oneOf(p.librarySortMode, ['learning', 'name', 'complexity'], 'learning');
-  p.libraryView = oneOf(p.libraryView, ['weave', 'motion'], 'weave');
+  p.libraryView = oneOf(p.libraryView, ['weave', 'motion'], 'motion');
   p.compareIds = validCompareIds(p.compareIds) || defaults.compareIds;
   return p;
 }

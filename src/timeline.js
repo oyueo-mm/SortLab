@@ -1,11 +1,15 @@
 import { $, number } from './dom.js';
-import { fitCanvas, weaveBitmap } from './weave.js';
-import { theme } from './theme.js';
+import { colorForValue } from './palette.js';
 import { prefs } from './store.js';
+import { theme } from './theme.js';
+import { fitCanvas } from './weave.js';
+
+/** Bars per picture. More would be too thin to read at this size. */
+const FRAME_ROWS = 24;
 
 /**
- * The scrubber. Each engine's weave is a track, and track lengths share one scale,
- * so in a comparison the shorter weave is the sort that needed fewer steps.
+ * The scrubber. One sort is shown as a film strip: small pictures of the array from
+ * start to end. Several sorts are shown as bars whose length is the number of steps.
  */
 export class Timeline {
   constructor(root, { onSeek }) {
@@ -16,7 +20,7 @@ export class Timeline {
     this.root = root;
     this.canvas = $('canvas', root);
     this.input = $('input', root);
-    this.tracks = [];
+    this.engines = [];
     this.total = 0;
     this.drawn = '';
     this.input.addEventListener('input', () => onSeek(Number(this.input.value)));
@@ -27,15 +31,46 @@ export class Timeline {
     this.root.classList.toggle('ready', ready);
     this.input.disabled = !ready;
     this.drawn = '';
+    this.film = null;
+    this.engines = ready ? engines : [];
     this.total = ready ? Math.max(1, ...engines.map((engine) => engine.size)) : 0;
     this.input.max = String(this.total || 1);
-    const columns = Math.min(1600, Math.round(this.canvas.clientWidth * 2) || 800);
-    this.tracks = ready
-      ? engines.map((engine) => ({
-          size: engine.size,
-          bitmap: weaveBitmap(engine.sample(columns, 96), prefs.palette),
-        }))
-      : [];
+  }
+
+  /** Draws the strip once per size, so moving the playhead only copies it. */
+  develop(width, height) {
+    if (this.film?.width === width && this.film.height === height) return this.film;
+    const film = document.createElement('canvas');
+    film.width = width;
+    film.height = height;
+    const context = film.getContext('2d');
+    const frames = Math.max(5, Math.round(width / (height * 1.7)));
+    const { grid, width: columns, height: rows } = this.engines[0].sample(frames, FRAME_ROWS);
+    let max = 1;
+    let min = Infinity;
+    for (const raw of grid) {
+      if (raw !== raw) continue;
+      max = Math.max(max, Math.abs(raw));
+      min = Math.min(min, Math.abs(raw));
+    }
+    const cell = width / columns;
+    const inset = height * 0.14;
+    const bar = (cell - inset * 1.4) / rows;
+    for (let frame = 0; frame < columns; frame++)
+      for (let row = 0; row < rows; row++) {
+        const value = Math.abs(grid[frame * rows + row]);
+        if (value !== value) continue;
+        const tall = Math.max(1, (value / max) * (height - inset * 2));
+        context.fillStyle = colorForValue(value, min, max, prefs.palette);
+        context.fillRect(
+          frame * cell + inset * 0.7 + row * bar,
+          height - inset - tall,
+          Math.max(1, bar * 0.82),
+          tall,
+        );
+      }
+    this.film = film;
+    return film;
   }
 
   draw(position) {
@@ -45,36 +80,43 @@ export class Timeline {
     const { context, width, height } = fitCanvas(this.canvas);
     context.clearRect(0, 0, width, height);
     if (!this.total) return;
-    const gap = this.tracks.length > 1 ? Math.round(height * 0.05) : 0;
-    const tall = (height - gap * (this.tracks.length - 1)) / this.tracks.length;
-    const head = Math.round((position / this.total) * width);
-    this.tracks.forEach(({ size, bitmap }, index) => {
-      const top = Math.round(index * (tall + gap));
-      const length = Math.max(2, (size / this.total) * width);
-      context.globalAlpha = 0.32;
-      context.drawImage(bitmap, 0, top, length, tall);
+    const head = (position / this.total) * width;
+    if (this.engines.length > 1) this.drawLanes(context, width, height, head);
+    else {
+      const film = this.develop(width, height);
+      context.globalAlpha = 0.3;
+      context.drawImage(film, 0, 0);
       context.globalAlpha = 1;
-      context.save();
-      context.beginPath();
-      context.rect(0, top, head, tall);
-      context.clip();
-      context.drawImage(bitmap, 0, top, length, tall);
-      context.restore();
-    });
-    const line = Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.5));
+      if (head >= 1) context.drawImage(film, 0, 0, head, height, 0, 0, head, height);
+    }
+    const line = Math.round((window.devicePixelRatio || 1) * 2);
+    const x = Math.min(width - line * 1.5, Math.max(line * 1.5, head));
     context.fillStyle = theme.paper;
-    context.fillRect(
-      Math.min(width - line * 3, Math.max(0, head - line * 1.5)),
-      0,
-      line * 3,
-      height,
-    );
+    context.fillRect(x - line * 1.5, 0, line * 3, height);
     context.fillStyle = theme.ink;
-    context.fillRect(Math.min(width - line * 2, Math.max(line, head - line / 2)), 0, line, height);
+    context.fillRect(x - line / 2, 0, line, height);
     this.input.value = String(position);
     this.input.setAttribute(
       'aria-valuetext',
       `${number(this.total)}단계 중 ${number(position)}단계`,
     );
+  }
+
+  drawLanes(context, width, height, head) {
+    const lane = height / this.engines.length;
+    const thick = Math.min(lane * 0.42, 14 * (window.devicePixelRatio || 1));
+    this.engines.forEach(({ size }, index) => {
+      const top = index * lane + (lane - thick) / 2;
+      const length = Math.max(thick, (size / this.total) * width);
+      const fill = (colour, wide) => {
+        if (wide <= 0) return;
+        context.fillStyle = colour;
+        context.beginPath();
+        context.roundRect(0, top, wide, thick, Math.min(thick, wide) / 2);
+        context.fill();
+      };
+      fill(theme.band, length);
+      fill(theme.ink, Math.min(head, length));
+    });
   }
 }
